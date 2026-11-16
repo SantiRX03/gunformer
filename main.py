@@ -1,12 +1,13 @@
 import pygame
 import math
 from Player import MC, PLAYER_COLOR
-from Enemy import Enemy
+from Enemy import Enemy, Boss
 from Platforms import Platform
 from Particles import Particle
 from LevelManager import LevelManager
 from MainMenu import MainMenu
 from SettingsMenu import SettingsMenu
+from FloatingText import FloatingText
 
 SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 800
@@ -32,13 +33,19 @@ font_gameover = pygame.font.SysFont("Arial", 50, bold = True)
 font_sub = pygame.font.SysFont("Arial", 20)
 score = 0
 distance_traveled = 0
+next_boss_distance = 1500
+boss_active = False
 def reset_game():
-    global player, score, distance_traveled, scroll, moving_left, moving_right, moving_right, rolling
+    global player, score, distance_traveled, scroll, moving_left, moving_right, moving_right, rolling, next_boss_distance, boss_active
     bullet_group.empty()
     enemy_group.empty()
+    crate_group.empty()
     enemy_bullet_group.empty()
     particle_group.empty()
     platform_group.empty()
+    floating_text_group.empty()
+    next_boss_distance = 1500
+    boss_active = False
     score = 0
     distance_traveled = 0
     scroll = 0
@@ -47,8 +54,8 @@ def reset_game():
     rolling = False
     level_manager.reset()
     player = MC('player', 0, 200, 3, 5, PLAYER_COLOR)
-    level_manager.generate_next_block(platform_group, enemy_group)
-    level_manager.generate_next_block(platform_group, enemy_group)
+    level_manager.generate_next_block(platform_group, enemy_group, crate_group, fase_r, fase_g, fase_b)
+    level_manager.generate_next_block(platform_group, enemy_group, crate_group)
 
 
 
@@ -59,11 +66,13 @@ moving_right = False
 level_manager = LevelManager(PLAYER_COLOR, ENEMY_COLOR)
 
 bg = (15, 15, 25)
+floating_text_group = pygame.sprite.Group()
 bullet_group = pygame.sprite.Group()
 enemy_group = pygame.sprite.Group()
 enemy_bullet_group = pygame.sprite.Group()
 particle_group = pygame.sprite.Group()
 platform_group = pygame.sprite.Group()
+crate_group = pygame.sprite.Group()
 
 
 reset_game()
@@ -104,7 +113,7 @@ while running:
                         game_state = "menu"
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    game_state = "menu"
+                    game_state = "menu" 
     
     elif game_state == "playing":
         draw_bg()
@@ -140,26 +149,31 @@ while running:
             if mouse_buttons[0]:
                     player.shoot(bullet_group)
 
-            if player.rect.right > SCREEN_WIDTH / 2 and moving_right:
+            if player.rect.right > SCREEN_WIDTH / 2 and moving_right and not boss_active:
                 scroll = player.speed
                 player.rect.x -= scroll
                 distance_traveled += scroll // 2
                 for platform in platform_group:
                     platform.rect.x -= scroll
-                for enemy in enemy_group:
+                for enemy in crate_group:
                     enemy.rect.x -= scroll
+                for crate in enemy_group:
+                    crate.rect.x -= scroll
                 for particle in particle_group:
                     particle.rect.x -= scroll
                 for bullet in bullet_group:
                     bullet.rect.x -= scroll
                 for e_bullet in enemy_bullet_group:
                     e_bullet.rect.x -= scroll
+                for txt in floating_text_group:
+                    txt.rect.x -= scroll
             else:
                 scroll = 0
 
             bullet_group.update()
-            enemy_group.update(player, enemy_bullet_group, platform_group)
+            enemy_group.update(player, enemy_bullet_group, platform_group, ENEMY_COLOR)
             enemy_bullet_group.update(player)
+            floating_text_group.update()
 
             if pygame.sprite.spritecollide(player, enemy_bullet_group, True):
                 player.explode(particle_group)
@@ -201,19 +215,65 @@ while running:
 
         level_manager.update_scroll(scroll)
         if level_manager.max_map_x < SCREEN_WIDTH + 200:
-            level_manager.generate_next_block(platform_group, enemy_group)
-        level_manager.clean_old_sprites(platform_group, enemy_group)
-        
+            level_manager.generate_next_block(platform_group, enemy_group, crate_group)
+        level_manager.clean_old_sprites(platform_group, enemy_group, crate_group)
 
+        if distance_traveled >= next_boss_distance and not boss_active:
+            boss_active = True
+            enemy_group.empty()
+            arena_floor = Platform(0, 600, SCREEN_WIDTH, 60, "assests/Platforms/mainplatform/0.png", player.color)
+            platform_group.add(arena_floor)
+
+            boss = Boss(SCREEN_WIDTH - 200, 300, ENEMY_COLOR)
+            enemy_group.add(boss)
+
+        if boss_active and len(enemy_group) == 0:
+            boss_active = False
+            next_boss_distance += 1500
+            score += 500
+
+        crate_hits = pygame.sprite.groupcollide(crate_group, bullet_group, False, True)
+        for crate in crate_hits:
+            crate.break_crate(player, particle_group, floating_text_group)
+
+        if player.alive and player.is_rolling:
+            dashed_crates = pygame.sprite.spritecollide(player, crate_group, False)
+            for crate in dashed_crates:
+                crate.break_crate(player, particle_group, floating_text_group)
+
+        floating_text_group.draw(screen)
+
+        for bullet in bullet_group:
+            if getattr(bullet, "is_explosive", False):
+                bullet.update(platform_group)
+                if pygame.time.get_ticks() - bullet.spawn_time > bullet.fuse_time:
+                    score = bullet.detonate(enemy_group, particle_group, score)
+                elif bullet.proj_type == "bazooka" and pygame.sprite.spritecollide(bullet, platform_group, False):
+                    score = bullet.detonate(enemy_group, particle_group, score)
+            else:
+                bullet.update()
+        for bullet in bullet_group:
+            if getattr(bullet, "is_melee", False):
+                parried = pygame.sprite.spritecollide(bullet, enemy_bullet_group, True)
+                if parried:
+                    for _ in range(6):
+                        particle_group.add(Particle(bullet.rect.centerx, bullet.rect.centery))
 
         particle_group.update()
         hits = pygame.sprite.groupcollide(enemy_group, bullet_group, False, True)
         for enemy, bullets in hits.items():
             for bullet in bullets:
-                if player.current_weapon == "shotgun":
+                if getattr(bullet, "is_explosive", False):
+                    score = bullet.detonate(enemy_group, particle_group, score)
+                elif getattr(bullet, "is_melee", False) and not getattr(bullet, "has_hit", False):
+                    enemy.health -= 150
+                    rad = math.radians(bullet.angle)
+                    enemy.rect.x += int(math.cos(rad) * 50)
+                    bullet.has_hit = True
+                elif player.current_weapon == "shotgun":
                     dist = math.hypot(player.rect.centerx - enemy. rect.centerx, player.rect.centery - enemy.rect.centery)
                     enemy.health -= 100 if dist < 120 else 30
-                if player.current_weapon == "sniper":
+                elif player.current_weapon == "sniper":
                     dist = math.hypot(player.rect.centerx - enemy. rect.centerx, player.rect.centery - enemy.rect.centery)
                     enemy.health -= 75 + dist
                 else:
@@ -221,8 +281,7 @@ while running:
 
                 if enemy.health <= 0:
                     score += 100
-                
-                
+
         pygame.sprite.groupcollide(platform_group, enemy_bullet_group, False, True)
         for bullet in bullet_group:
             hit_platforms = pygame.sprite.spritecollide(bullet, platform_group, False)
@@ -241,6 +300,7 @@ while running:
         bullet_group.draw(screen)
         enemy_group.draw(screen)
         particle_group.draw(screen)
+        crate_group.draw(screen)
         for enemy in enemy_group:
             enemy.draw_health_bar(screen)
 
@@ -254,12 +314,18 @@ while running:
         level_manager.update_scroll(scroll)
 
         if level_manager.max_map_x < SCREEN_WIDTH:
-            level_manager.generate_next_block(platform_group, enemy_group)
+            level_manager.generate_next_block(platform_group, enemy_group, crate_group)
 
-        level_manager.clean_old_sprites(platform_group, enemy_group) 
+        level_manager.clean_old_sprites(platform_group, enemy_group, crate_group) 
         txt_score = font_hud.render(f"POINTS: {score}", True, (255, 255, 255))
         txt_dist = font_hud.render(f"DISTANCE: {distance_traveled}m", True, (255, 255, 255))
-        txt_ammo = font_hud.render(f"AMMO: {'RELOADING. . .' if player.is_reloading else f'{player.ammo}/{player.max_ammo}'}", True, (255, 255, 255))
+        if player.current_weapon == "glock":
+            ammo_text = f"{player.ammo}/∞"
+        elif player.current_weapon == "knife":
+            ammo_text = "∞"
+        else:
+            ammo_text = f"{player.ammo} | RES: {player.reserve_ammo}"
+        txt_ammo = font_hud.render(f"AMMO: {'RELOADING. . .' if player.is_reloading else ammo_text}", True, (255, 255, 255))
 
         screen.blit(txt_score, (20, 20))
         screen.blit(txt_dist, (20, 55))
@@ -300,7 +366,6 @@ while running:
                     player.start_reload()
                 if event.key == pygame.K_q and player.alive:
                     player.throw_knife(bullet_group)
-                    player.change_weapon("glock")
                 if event.key == pygame.K_1: 
                     player.change_weapon("glock")
                     player.current_weapon = "glock"
@@ -314,6 +379,8 @@ while running:
                 if event.key == pygame.K_4: 
                     player.change_weapon("knife")
                     player.current_weapon = "knife"
+                if event.key == pygame.K_5: 
+                    player.change_weapon("heavy")
                 if event.key == pygame.K_RETURN and not player.alive:
                     reset_game()
                 if event.key == pygame.K_ESCAPE:

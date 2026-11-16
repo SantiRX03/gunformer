@@ -3,6 +3,8 @@ import random
 import math
 from Platforms import Platform
 from Enemy import Enemy
+from AmmoCrate import AmmoCrate
+
 
 class LevelManager:
     def __init__(self, color_player, color_enemy):
@@ -28,7 +30,7 @@ class LevelManager:
     def reset(self):
         self.max_map_x = 0
 
-    def generate_next_block(self, platform_group, enemy_group, fase_r = 0, fase_g = 0, fase_b = 0):
+    def generate_next_block(self, platform_group, enemy_group, crate_group, fase_r = 0, fase_g = 0, fase_b = 0):
         chosen_block = random.choice(self.designs)
         spawn_probability = min(0.20 + (self.max_map_x / 15000), 0.85)
 
@@ -59,16 +61,31 @@ class LevelManager:
                     new_enemy.shoot_cooldown -= 1
                     new_enemy.speed += 1
                     new_enemy.health += 1
+            else:
+                if random.random() < 0.35:
+                    in_the_air = random.choice([True, False])
+                    if in_the_air:
+                        box_y = y_real - 110
+                        new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=True)
+                    else:
+                        caja_y = y_real - 36
+                        new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=False)
+                    
+                    crate_group.add(new_box)
         self.max_map_x += 800
 
-    def clean_old_sprites(self, platform_group, enemy_group):
+    def clean_old_sprites(self, platform_group, enemy_group, crate_group):
         for plat in platform_group:
-            if plat.rect.right < 0:
+            if plat.rect.right < -100:
                 plat.kill()
 
         for enemy in enemy_group:
-            if enemy.rect.right < 0:
+            if enemy.rect.right < -100:
                 enemy.kill()
+
+        for crate in crate_group:
+            if crate.rect.right < -100:
+                crate.kill()
 
 
 

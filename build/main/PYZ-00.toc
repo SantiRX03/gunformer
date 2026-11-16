@@ -1,12 +1,24 @@
 ('C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
  'competition)\\gunformer\\build\\main\\PYZ-00.pyz',
- [('Enemy',
+ [('AmmoCrate',
+   'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
+   'competition)\\gunformer\\AmmoCrate.py',
+   'PYMODULE'),
+  ('Enemy',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
    'competition)\\gunformer\\Enemy.py',
+   'PYMODULE'),
+  ('FloatingText',
+   'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
+   'competition)\\gunformer\\FloatingText.py',
    'PYMODULE'),
   ('LevelManager',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
    'competition)\\gunformer\\LevelManager.py',
+   'PYMODULE'),
+  ('MainMenu',
+   'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
+   'competition)\\gunformer\\MainMenu.py',
    'PYMODULE'),
   ('Particles',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
@@ -19,6 +31,10 @@
   ('Player',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
    'competition)\\gunformer\\Player.py',
+   'PYMODULE'),
+  ('SettingsMenu',
+   'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
+   'competition)\\gunformer\\SettingsMenu.py',
    'PYMODULE'),
   ('__future__',
    'C:\\Program '

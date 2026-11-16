@@ -117,4 +117,87 @@ class EnemyBullet(pygame.sprite.Sprite):
             self.spawn_time += pygame.time.get_ticks() - self.spawn_time
         if pygame.time.get_ticks() - self.spawn_time > 2000:
             self.kill()
-    
+
+class Boss(pygame.sprite.Sprite):
+    def __init__(self, x, y, color):
+        super().__init__()
+        raw_img = pygame.image.load("assests/Enemy/Idle/0.png").convert_alpha()
+        self.base_image = pygame.transform.scale(raw_img, (raw_img.get_width() * 4, raw_img.get_height() * 4))
+        self.image = self.base_image.copy()
+        self.rect = self.image.get_rect(topleft = (x,y))
+
+        self.max_health = 1500
+        self.health = 1500
+        self.vel_y = 0
+        self.speed = 3.5
+        self.direction = -1
+        self.is_boss = True
+
+
+        self.attack_timer = pygame.time.get_ticks()
+        self.attack_cooldown = 2200
+        self.state = "idle"
+    def draw_health_bar(self, screen):
+        if self.health > 0:
+            bar_w = 500
+            bar_h = 20
+            x = (screen.get_width() // 2) - (bar_w // 2)
+            y = 70
+            pygame.draw.rect(screen, (50, 0, 0), (x, y, bar_w, bar_h))
+            fill_w = int(bar_w * (self.health / self.max_health))
+            pygame.draw.rect(screen, (50, 0, 0), (x, y, bar_w, bar_h))
+            pygame.draw.rect(screen, (255, 50, 50), (x, y, fill_w, bar_h))
+
+    def update(self, player, enemy_bullet_group, platform_group, current_color):
+        if self.health <= 0:
+            self.kill()
+            return
+
+        tint = pygame.Surface(self.image.get_size(), pygame.SRCALPHA)
+        tint.fill(current_color)
+        self.image = self.base_image.copy()
+        self.image.blit(tint, (0, 0), special_flags = pygame.BLEND_RGBA_MULT)
+
+        current_time = pygame.time.get_ticks()
+        dx = 0
+
+        if self.state == "idle" and current_time - self.attack_timer > self.attack_cooldown:
+            self.state = random.choice(["charge", "fan_shot"])
+            self.attack_timer = current_time
+            self.direction = 1 if player.rect.centerx > self.rect.centerx else -1
+
+        if self.state == "charge":
+            dx = self.speed * 2.5 * self.direction
+            if current_time - self.attack_timer > 900:
+                self.state = "idle"
+                self.attack_timer = current_time
+
+        elif self.state == "fan_shot":
+            dist_x = player.rect.centerx - self.rect.centerx
+            dist_y = player.rect.centery - self.rect.centery
+            base_angle = math.degrees(math.atan2(dist_y, dist_x))
+
+            for offset in [-20, -10, 0, 10, 20]:
+                proj = EnemyBullet(self.rect.centerx, self.rect.centery, base_angle + offset, current_color)
+                proj.speed = 5
+                enemy_bullet_group.add(proj)
+
+            self.state = "idle"
+            self.attack_timer = current_time
+
+        self.vel_y += GRAVITY
+        if self.vel_y > 10:
+            self.vel_y = 10
+
+        self.rect.x += dx
+
+        if self.rect.left < 50:
+            self.rect.left = 50
+        if self.rect.right > 950:
+            self.rect.right = 950
+
+        self.rect.y += self.vel_y
+        for plat in platform_group:
+            if self.rect.colliderect(plat.rect) and self.vel_y > 0:
+                self.rect.bottom = plat.rect.top
+                self.vel_y = 0

@@ -19,10 +19,13 @@
 <span class="moduletype">Script</span>  <div class="import">
 imports:
     <a href="#Enemy">Enemy</a>
+ &#8226;   <a href="#FloatingText">FloatingText</a>
  &#8226;   <a href="#LevelManager">LevelManager</a>
+ &#8226;   <a href="#MainMenu">MainMenu</a>
  &#8226;   <a href="#Particles">Particles</a>
  &#8226;   <a href="#Platforms">Platforms</a>
  &#8226;   <a href="#Player">Player</a>
+ &#8226;   <a href="#SettingsMenu">SettingsMenu</a>
  &#8226;   <a href="#_collections_abc">_collections_abc</a>
  &#8226;   <a href="#_weakrefset">_weakrefset</a>
  &#8226;   <a href="#abc">abc</a>
@@ -259,6 +262,26 @@ imported by:
 </div>
 
 <div class="node">
+  <a name="AmmoCrate"></a>
+  <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/AmmoCrate.py" type="text/plain"><tt>AmmoCrate</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#FloatingText">FloatingText</a>
+ &#8226;   <a href="#Particles">Particles</a>
+ &#8226;   <a href="#math">math</a>
+ &#8226;   <a href="#pygame">pygame</a>
+ &#8226;   <a href="#random">random</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#LevelManager">LevelManager</a>
+
+  </div>
+
+</div>
+
+<div class="node">
   <a name="Enemy"></a>
   <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/Enemy.py" type="text/plain"><tt>Enemy</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
@@ -279,14 +302,49 @@ imported by:
 </div>
 
 <div class="node">
+  <a name="FloatingText"></a>
+  <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/FloatingText.py" type="text/plain"><tt>FloatingText</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#pygame">pygame</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#AmmoCrate">AmmoCrate</a>
+ &#8226;   <a href="#main.py">main.py</a>
+
+  </div>
+
+</div>
+
+<div class="node">
   <a name="LevelManager"></a>
   <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/LevelManager.py" type="text/plain"><tt>LevelManager</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#Enemy">Enemy</a>
+    <a href="#AmmoCrate">AmmoCrate</a>
+ &#8226;   <a href="#Enemy">Enemy</a>
  &#8226;   <a href="#Platforms">Platforms</a>
+ &#8226;   <a href="#math">math</a>
  &#8226;   <a href="#pygame">pygame</a>
  &#8226;   <a href="#random">random</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#main.py">main.py</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="MainMenu"></a>
+  <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/MainMenu.py" type="text/plain"><tt>MainMenu</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#pygame">pygame</a>
 
   </div>
   <div class="import">
@@ -319,7 +377,9 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#Player">Player</a>
+    <a href="#AmmoCrate">AmmoCrate</a>
+ &#8226;   <a href="#Player">Player</a>
+ &#8226;   <a href="#bullet">bullet</a>
  &#8226;   <a href="#main.py">main.py</a>
 
   </div>
@@ -361,6 +421,22 @@ imports:
 imported by:
     <a href="#Enemy">Enemy</a>
  &#8226;   <a href="#main.py">main.py</a>
+
+  </div>
+
+</div>
+
+<div class="node">
+  <a name="SettingsMenu"></a>
+  <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/SettingsMenu.py" type="text/plain"><tt>SettingsMenu</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#pygame">pygame</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#main.py">main.py</a>
 
   </div>
 
@@ -1468,8 +1544,10 @@ imported by:
   <a target="code" href="///C:/Users/santi/OneDrive/Documentos/Terra%20%2812%20week%20competition%29/gunformer/bullet.py" type="text/plain"><tt>bullet</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
-    <a href="#math">math</a>
+    <a href="#Particles">Particles</a>
+ &#8226;   <a href="#math">math</a>
  &#8226;   <a href="#pygame">pygame</a>
+ &#8226;   <a href="#random">random</a>
 
   </div>
   <div class="import">
@@ -6146,7 +6224,9 @@ imported by:
   <a name="math"></a>
   <tt>math</tt> <span class="moduletype"><i>(builtin module)</i></span>  <div class="import">
 imported by:
-    <a href="#Enemy">Enemy</a>
+    <a href="#AmmoCrate">AmmoCrate</a>
+ &#8226;   <a href="#Enemy">Enemy</a>
+ &#8226;   <a href="#LevelManager">LevelManager</a>
  &#8226;   <a href="#Player">Player</a>
  &#8226;   <a href="#_pydatetime">_pydatetime</a>
  &#8226;   <a href="#_pydecimal">_pydecimal</a>
@@ -6695,11 +6775,15 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#Enemy">Enemy</a>
+    <a href="#AmmoCrate">AmmoCrate</a>
+ &#8226;   <a href="#Enemy">Enemy</a>
+ &#8226;   <a href="#FloatingText">FloatingText</a>
  &#8226;   <a href="#LevelManager">LevelManager</a>
+ &#8226;   <a href="#MainMenu">MainMenu</a>
  &#8226;   <a href="#Particles">Particles</a>
  &#8226;   <a href="#Platforms">Platforms</a>
  &#8226;   <a href="#Player">Player</a>
+ &#8226;   <a href="#SettingsMenu">SettingsMenu</a>
  &#8226;   <a href="#bullet">bullet</a>
  &#8226;   <a href="#main.py">main.py</a>
  &#8226;   <a href="#pygame">pygame</a>
@@ -7575,10 +7659,12 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#Enemy">Enemy</a>
+    <a href="#AmmoCrate">AmmoCrate</a>
+ &#8226;   <a href="#Enemy">Enemy</a>
  &#8226;   <a href="#LevelManager">LevelManager</a>
  &#8226;   <a href="#Particles">Particles</a>
  &#8226;   <a href="#Player">Player</a>
+ &#8226;   <a href="#bullet">bullet</a>
  &#8226;   <a href="#email.generator">email.generator</a>
  &#8226;   <a href="#email.utils">email.utils</a>
  &#8226;   <a href="#statistics">statistics</a>

@@ -54,3 +54,30 @@ class Knife:
         self.base_glock_image = self.base_image
         self.hitbox_glock_rect = self.hitbox_rect
         self.glock_rect = self.rect
+
+class Minigun:
+    def __init__(self):
+        self.pos = pygame.math.Vector2(WEAPON_START_X, WEAPON_START_Y)
+        # Temporaly while I do the sprites (I completly forgot)
+        self.image = pygame.transform.rotozoom(pygame.image.load("assests/Weapon/Shotgun/shotgun.png"), 0, WEAPON_SIZE * 1.2)
+        self.base_image = self.image
+        self.hitbox_rect = self.base_image.get_rect(center = self.pos)
+        self.rect = self.hitbox_rect.copy()
+
+class GrenadeLauncher:
+    def __init__(self):
+        self.pos = pygame.math.Vector2(WEAPON_START_X, WEAPON_START_Y)
+        # Temporaly while I do the sprites (I completly forgot)
+        self.image = pygame.transform.rotozoom(pygame.image.load("assests/Weapon/Shotgun/shotgun.png"), 0, WEAPON_SIZE * 1.1)
+        self.base_image = self.image
+        self.hitbox_rect = self.base_image.get_rect(center = self.pos)
+        self.rect = self.hitbox_rect.copy()
+
+class Bazooka:
+    def __init__(self):
+        self.pos = pygame.math.Vector2(WEAPON_START_X, WEAPON_START_Y)
+        # Temporaly while I do the sprites (I completly forgot)
+        self.image = pygame.transform.rotozoom(pygame.image.load("assests/Weapon/Sniper/sniper.png"), 0, WEAPON_SIZE * 1.3)
+        self.base_image = self.image
+        self.hitbox_rect = self.base_image.get_rect(center = self.pos)
+        self.rect = self.hitbox_rect.copy()

@@ -3,8 +3,8 @@ import os
 import math
 import random
 from Particles import Particle
-from weapon import Glock, Sniper, Shotgun, Knife
-from bullet import Bullet
+from weapon import Glock, Sniper, Shotgun, Knife, Minigun, GrenadeLauncher, Bazooka
+from bullet import Bullet, Meleeslash, ExplosiveProjectile
 
 GRAVITY = 0.75
 WEAPON_SIZE = 1
@@ -51,8 +51,14 @@ class MC(pygame.sprite.Sprite):
 
         self.color = color
 
+        self.knife_throw = False
+        self.knife_return_time = 0
+        self.knife_cooldown = 5000
+        self.unlocked_weapons = ["glock", "knife"]
+        
         self.weapon = Glock()
         self.current_weapon = "glock"
+        self.heavy_weapon = None
         self.weapon_uses = 0
         self.sniper_recomposing = False
         self.sniper_recompose_time = 0
@@ -63,6 +69,7 @@ class MC(pygame.sprite.Sprite):
         self.last_shot_time = 0
         self.max_ammo = 5
         self.ammo = 1
+        self.reserve_ammo = 10
         self.is_reloading = False
         self.reload_time = 0
         self.reload_cooldown = 1500
@@ -86,27 +93,65 @@ class MC(pygame.sprite.Sprite):
 
 
     def change_weapon(self, weapon_name):
+        if weapon_name == "heavy":
+            if self.heavy_weapon is None:
+                return
+            weapon_name = self.heavy_weapon
+        if weapon_name not in self.unlocked_weapons and weapon_name != self.heavy_weapon:
+            return
+        if weapon_name in ["sniper", "shotgun", "minigun"] and self.reserve_ammo <= 0 and self.ammo <= 0:
+            return
+        
         self.current_weapon = weapon_name
+
+        #If you change weapon it cancels the reloading
+        self.is_reloading = False
+
+
         if weapon_name == "glock":
             self.weapon = Glock()
             self.shoot_cooldown = 300
             self.max_ammo = 15
-        if weapon_name == "sniper":
+            self.ammo = 15
+        elif weapon_name == "sniper":
             self.weapon = Sniper()
             self.shoot_cooldown = 500
             self.max_ammo = 5
+            self.ammo = min(self.max_ammo, self.reserve_ammo)
+            self.reserve_ammo -= self.ammo
             if self.ammo > self.max_ammo:
                 self.ammo = self.max_ammo
-        if weapon_name == "shotgun":
+        elif weapon_name == "shotgun":
             self.weapon = Shotgun()
             self.shoot_cooldown = 500
             self.weapon_uses = 5
             self.max_ammo = 5
+            self.reserve_ammo -= self.ammo
+            self.ammo = min(self.max_ammo, self.reserve_ammo)
+            self.reserve_ammo -= self.ammo
             if self.ammo > self.max_ammo:
                 self.ammo = self.max_ammo
-        if weapon_name == "knife":
+        elif weapon_name == "minigun":
+            self.weapon = Minigun()
+            self.shoot_cooldown = 90
+            self.max_ammo = 30
+            self.ammo = min(self.max_ammo, self.reserve_ammo)
+            self.reserve_ammo -= self.ammo
+        elif weapon_name == "grenade_launcher":
+            self.weapon = GrenadeLauncher()
+            self.shoot_cooldown = 750
+            self.max_ammo = 4
+            self.ammo = min(self.max_ammo, self.reserve_ammo)
+            self.reserve_ammo -= self.ammo
+        elif weapon_name == "bazooka":
+            self.weapon = Bazooka()
+            self.shoot_cooldown = 1200
+            self.max_ammo = 2
+            self.ammo = min(self.max_ammo, self.reserve_ammo)
+            self.reserve_ammo -= self.ammo
+        elif weapon_name == "knife":
             self.weapon = Knife()
-            self.shoot_cooldown = 200
+            self.shoot_cooldown = 2000
 
 
     def update_animation(self):
@@ -168,6 +213,8 @@ class MC(pygame.sprite.Sprite):
             self.invulnerable = True
             self.last_roll_time = current_time
 
+        if self.knife_throw and current_time - self.knife_return_time > self.knife_cooldown:
+            self.knife_throw = False
         #apply gravity
         self.vel_y += GRAVITY
         if self.vel_y > 10:
@@ -234,7 +281,10 @@ class MC(pygame.sprite.Sprite):
             return
         if self.current_weapon != "knife":
             if self.ammo <= 0:
-                self.start_reload()
+                if self.current_weapon == "glock" or self.reserve_ammo > 0:
+                    self.start_reload()
+                else:
+                    self.change_weapon("glock")
                 return
         if current_time - self.last_shot_time > self.shoot_cooldown:
             from bullet import Bullet
@@ -263,11 +313,23 @@ class MC(pygame.sprite.Sprite):
                     self.change_weapon("glock")
                 if self.weapon_uses <= 0:
                     self.current_weapon = "glock"
+            elif self.current_weapon == "minigun":
+                spread = random.uniform(-6, 6)
+                new_bullet = Bullet(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle + spread)
+                new_bullet.speed = 18
+                bullet_group.add(new_bullet)
+                self.ammo -= 1
+            elif self.current_weapon == "grenade_launcher":
+                grenade = ExplosiveProjectile(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle, "grenade")
+                bullet_group.add(grenade)
+                self.ammo -= 1
+            elif self.current_weapon == "bazooka":
+                rocket = ExplosiveProjectile(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle, "bazooka")
+                bullet_group.add(rocket)
+                self.ammo -= 1
             elif self.current_weapon == "knife":
-                    cut = Bullet(self.weapon_x + (self.direction * 40), self.weapon_y, self.angle)
-                    cut.image = pygame.Surface((15, 15), pygame.SRCALPHA)
-                    cut.lifetime = 80
-                    bullet_group.add(cut)
+                    slash = Meleeslash(self, self.color)
+                    bullet_group.add(slash)
 
     def check_perfect_dodge(self, incoming_hitbox, particle_group):
         current_time = pygame.time.get_ticks()
@@ -284,22 +346,38 @@ class MC(pygame.sprite.Sprite):
         return False
 
     def throw_knife(self, bullet_group):
-        if self.current_weapon == "knife":
-            from bullet import Bullet
-            throw = Bullet(self.weapon_x, self.weapon_y, self.angle)
-            throw.speed = 20
+        if self.current_weapon == "knife" and not self.knife_throw:
+            self.player_rotation()
+
+            throw = Bullet(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle)
+            throw.image = pygame.transform.rotate(self.weapon.base_image, -self.angle)
+            throw.rect = throw.image.get_rect(center = (self.weapon.rect.centerx, self.weapon.rect.centery))
+            throw.speed = 22
+            throw.is_throw_knife = True
             bullet_group.add(throw)
-            self.current_weapon = "glock"
+
+            self.knife_throw = True
+            self.knife_return_time = pygame.time.get_ticks()
+            self.change_weapon("glock")
     
     def start_reload(self):
-        if not self.is_reloading and self.ammo < self.max_ammo:
+        if self.current_weapon == "knife":
+            return
+        can_reload = (self.current_weapon == "glock") or (self.reserve_ammo > 0)
+        if not self.is_reloading and self.ammo < self.max_ammo and can_reload:
             self.is_reloading = True 
             self.reload_time = pygame.time.get_ticks()
 
     def update_reload(self):
         if self.is_reloading:
             if pygame.time.get_ticks() - self.reload_time > self.reload_cooldown:
-                self.ammo = self.max_ammo
+                if self.current_weapon == "glock":
+                    self.ammo = self.max_ammo
+                else:
+                    needed = self.max_ammo - self.ammo
+                    to_load = min(needed, self.reserve_ammo)
+                    self.ammo += to_load
+                    self.reserve_ammo -= to_load
                 self.is_reloading = False
 
     def explode(self, particle_group):
