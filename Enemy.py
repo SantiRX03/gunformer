@@ -93,6 +93,57 @@ class Enemy(pygame.sprite.Sprite):
                 elif self.vel_y < 0:
                     self.rect.top = platform.rect.bottom
                     self.vel_y = 0
+class FlyingEnemy(pygame.sprite.Sprite):
+    def __init__(self, x, y, color, custom_health = 75):
+        super().__init__()
+        raw_img = pygame.image.load("assests/Enemy/enemy_idle.png").convert_alpha()
+        self.base_image = pygame.transform.scale(raw_img, (34, 24))
+        self.image = self.base_image.copy()
+        self.rect - self.image.get_rect(topleft = (x, y))
+
+        self.max_health = custom_health
+        self.health = custom_health
+        self.speed = 1.5
+        self.start_y = y
+        self.hover_offset = random.uniform(0, 6.28)
+
+        self.shoot_cooldown = 2100
+        self.last_shot = pygame.time.get_ticks()
+
+    def draw_health_bar(self, screen):
+        if self.health > 0:
+            pygame.draw.rect(screen, (255, 0, 0), (self.rect.x, self.rect.y - 8, self.rect.width, 4))
+            w = int(self.rect.width * (self.health / self.max_health))
+            pygame.draw.rect(screen, (0, 255, 0), (self.rect.x, self.rect.y - 8, w, 4))
+
+    def update(self, player, enemy_bullet_group, platform_group, current_color):
+        if self.health <= 0:
+            self.kill()
+            return
+
+        tint = pygame.Surface(self.image.get_size(), pygame.SRCALPHA)
+        tint.fill(current_color)
+        self.image = self.base_image.copy()
+        self.image.blit(tint, (0, 0), special_flags = pygame.BLEND_RGBA_MULT)
+
+        dist_x = player.rect.centerx - self.rect.centerx
+        dist_y = player.rect.centery - self.rect.centery
+        distance = math.hypot(dist_x, dist_y)
+
+        if 120 < abs(dist_x) < 500:
+            self.rect.x += self.speed if dist_x > 0 else -self.speed
+
+        time_sec = pygame.time.get_ticks() / 350.0
+        self.rect.y = self.start_y + int(math.sin(time_sec + self.hover_offset) * 18)
+
+        if 0 < self.rect.x < 1000 and distance < 450:
+            current_time = pygame.time.get_ticks()
+            if current_time - self.last_shot > self.shoot_cooldown:
+                angle = math.degrees(math.atan2(dist_y, dist_x))
+                proj = EnemyBullet(self.rect.centerx, self.rect.centery, angle, current_color)
+                proj.speed = 4
+                enemy_bullet_group.add(proj)
+                self.last_shot = current_time
 
 class EnemyBullet(pygame.sprite.Sprite):
     def __init__(self, x, y, angle, color):

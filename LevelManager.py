@@ -2,7 +2,7 @@ import pygame
 import random
 import math
 from Platforms import Platform
-from Enemy import Enemy
+from Enemy import Enemy, FlyingEnemy
 from AmmoCrate import AmmoCrate
 
 
@@ -61,6 +61,10 @@ class LevelManager:
                     new_enemy.shoot_cooldown -= 1
                     new_enemy.speed += 1
                     new_enemy.health += 1
+            elif random.random() < 0.25:
+                fly_y = max(120, y_real - 160)
+                fly = FlyingEnemy(x_real + (width // 2), fly_y, self.color_enemy)
+                enemy_group.add(fly)
             else:
                 if random.random() < 0.35:
                     in_the_air = random.choice([True, False])
@@ -68,7 +72,7 @@ class LevelManager:
                         box_y = y_real - 110
                         new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=True)
                     else:
-                        caja_y = y_real - 36
+                        box_y = y_real - 36
                         new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=False)
                     
                     crate_group.add(new_box)

@@ -1,0 +1,27 @@
+[
+    {
+        "initials": "CUB",
+        "score": 1500,
+        "distance": 800
+    },
+    {
+        "initials": "NEO",
+        "score": 1000,
+        "distance": 500
+    },
+    {
+        "initials": "GUN",
+        "score": 500,
+        "distance": 250
+    },
+    {
+        "initials": "AAA",
+        "score": 300,
+        "distance": 260
+    },
+    {
+        "initials": "LMO",
+        "score": 100,
+        "distance": 272
+    }
+]

@@ -99,7 +99,11 @@ class MC(pygame.sprite.Sprite):
             weapon_name = self.heavy_weapon
         if weapon_name not in self.unlocked_weapons and weapon_name != self.heavy_weapon:
             return
-        if weapon_name in ["sniper", "shotgun", "minigun"] and self.reserve_ammo <= 0 and self.ammo <= 0:
+        if weapon_name in ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"]:
+            if self.reserve_ammo <= 0 and (self.current_weapon != weapon_name or self.ammo <= 0):
+                return
+
+        if self.current_weapon == weapon_name:
             return
         
         self.current_weapon = weapon_name
@@ -129,8 +133,6 @@ class MC(pygame.sprite.Sprite):
             self.reserve_ammo -= self.ammo
             self.ammo = min(self.max_ammo, self.reserve_ammo)
             self.reserve_ammo -= self.ammo
-            if self.ammo > self.max_ammo:
-                self.ammo = self.max_ammo
         elif weapon_name == "minigun":
             self.weapon = Minigun()
             self.shoot_cooldown = 90
@@ -152,6 +154,9 @@ class MC(pygame.sprite.Sprite):
         elif weapon_name == "knife":
             self.weapon = Knife()
             self.shoot_cooldown = 2000
+
+        if self.current_weapon in ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"] and self.ammo > 0:
+            self.reserve_ammo += self.ammo
 
 
     def update_animation(self):
@@ -181,7 +186,7 @@ class MC(pygame.sprite.Sprite):
         self.y_change_mouse_player = (self.mouse_cords[1] - self.weapon.hitbox_rect.centery)
         self.angle = math.degrees(math.atan2(self.y_change_mouse_player, self.x_change_mouse_player))
         self.weapon.image = pygame.transform.rotate(self.weapon.base_image, -self.angle)
-        self.weapon.rect = self.weapon.glock_image.get_rect(center = self.weapon.hitbox_rect.center)
+        self.weapon.rect = self.weapon.image.get_rect(center = self.weapon.hitbox_rect.center)
 
     def move(self, moving_left, moving_right, rolling, platform_group):
         current_time = pygame.time.get_ticks()

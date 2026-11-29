@@ -8,6 +8,7 @@ from LevelManager import LevelManager
 from MainMenu import MainMenu
 from SettingsMenu import SettingsMenu
 from FloatingText import FloatingText
+from LeaderboardManager import LeaderboardManager
 
 SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 800
@@ -35,8 +36,18 @@ score = 0
 distance_traveled = 0
 next_boss_distance = 1500
 boss_active = False
+
+leaderboard = LeaderboardManager()
+player_initials = ""
+entering_initials = False
+
+combo_count = 0
+combo_multiplier = 1
+last_combo_time = 0
+COMBO_DURATION = 4000
+
 def reset_game():
-    global player, score, distance_traveled, scroll, moving_left, moving_right, moving_right, rolling, next_boss_distance, boss_active
+    global player, score, distance_traveled, scroll, moving_left, moving_right, moving_right, rolling, next_boss_distance, boss_active, combo_count, combo_multiplier, last_combo_time, player_initials, entering_initials
     bullet_group.empty()
     enemy_group.empty()
     crate_group.empty()
@@ -49,6 +60,11 @@ def reset_game():
     score = 0
     distance_traveled = 0
     scroll = 0
+    combo_count = 0
+    combo_multiplier = 1
+    last_combo_time = 0
+    player_initials = ""
+    entering_initials = False
     moving_left = False
     moving_right = False
     rolling = False
@@ -79,6 +95,12 @@ reset_game()
 
 def draw_bg():
     screen.fill(bg)
+def register_combo(base_points):
+    global score, combo_count, combo_multiplier, last_combo_time
+    combo_count += 1
+    combo_multiplier = min(8, 1 + (combo_count // 3))
+    score += base_points * combo_multiplier
+    last_combo_time = pygame.time.get_ticks()
 running = True
 while running:
     if game_state == "menu":
@@ -134,6 +156,14 @@ while running:
             if current_time - player.time_stop_start > player.time_stop_duration:
                 player.time_stopped = False
 
+        if combo_count > 0 and pygame.time.get_ticks() - last_combo_time > COMBO_DURATION:
+            combo_count = 0
+            combo_multiplier = 1
+
+        if combo_count > 0:
+            txt_combo = font_hud.render(f"COMBO: {combo_count} (x{combo_multiplier})", True (255, 215, 0))
+            screen.blit(txt_combo, (20, 90))
+        
         #update player actions
         if player.alive:
             player.update_reload()
@@ -333,18 +363,42 @@ while running:
 
 
         if not player.alive:
+            if not entering_initials and player_initials == "" and leaderboard.is_high_score(score):
+                entering_initials = True
+                
             overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
             overlay.fill((0, 0, 0, 180))
-            screen.screen.blit(overlay, (0, 0)) if hasattr(screen, "screen") else screen.blit(overlay, (0, 0))
+            screen.blit(overlay, (0, 0))
 
             txt_gameover = font_gameover.render("KABOOM!!! GAME OVER", True, ENEMY_COLOR)
-            txt_restart = font_sub.render("Press ENTER to start again", True, (200, 200, 200))
-            txt_final_stats = font_sub.render(f"Final Score: {score} pts | Max Distance {distance_traveled}m", True, (255, 255, 255))
+            txt_stats = font_sub.render(f"Score: {score} pts |Distance {distance_traveled}m", True, (255, 255, 255))
 
-            screen.blit(txt_gameover, (SCREEN_WIDTH // 2 - txt_gameover.get_width() // 2, SCREEN_HEIGHT // 2 - 80))
-            screen.blit(txt_final_stats, (SCREEN_WIDTH // 2 - txt_final_stats.get_width() // 2, SCREEN_HEIGHT // 2))
-            screen.blit(txt_restart, (SCREEN_WIDTH // 2 - txt_restart.get_width() // 2, SCREEN_HEIGHT // 2 + 50))
+            screen.blit(txt_gameover, (SCREEN_WIDTH // 2 - txt_gameover.get_width() // 2, 110))
+            screen.blit(txt_stats, (SCREEN_WIDTH // 2 - txt_stats.get_width() // 2, 175))
 
+            if entering_initials:
+                txt_new = font_hud.render("NEW RECORD! Write your 3 initials", True, (255, 215, 0))
+                display_init = player_initials.ljust(3, "_")
+                txt_init = font_gameover.render(" ".join(display_init), True, PLAYER_COLOR)
+                txt_confirm = font_sub.render("Press ENTER to save it", True, (200, 200, 200))
+
+                screen.blit(txt_new, (SCREEN_WIDTH // 2 - txt_new.get_width() // 2, 240))
+                screen.blit(txt_init, (SCREEN_WIDTH // 2 - txt_init.get_width() // 2, 290))
+                if len(player_initials) == 3:
+                    screen.blit(txt_confirm, (SCREEN_WIDTH // 2 - txt_confirm.get_width() // 2, 230))
+
+            else:
+                txt_lb_title = font_hud.render("--- TOP 5 LEADERBOARD ---", True, PLAYER_COLOR)
+                screen.blit(txt_lb_title, (SCREEN_WIDTH // 2 - txt_lb_title.get_width() // 2, 230))
+
+                for idx, entry in enumerate(leaderboard.scores):
+                    line = f"#{idx + 1}     {entry['initials']}     -   {entry['score']} PTS    ({entry['distance']}m)"
+                    color_line = (255, 215, 0) if idx == 0 else (255, 255, 255)
+                    txt_entry = font_sub.render(line, True, color_line)
+                    screen.blit(txt_entry, (SCREEN_WIDTH // 2 - txt_entry.get_width() // 2, 280 + (idx * 35)))
+
+                txt_restart = font_sub.render("Press ENTER to restart", True, (180, 180, 180))
+                screen.blit(txt_entry, (SCREEN_WIDTH // 2 - txt_restart.get_width() // 2, 500))
         for event in pygame.event.get():
             #QUIT
             if event.type == pygame.QUIT:
@@ -381,8 +435,18 @@ while running:
                     player.current_weapon = "knife"
                 if event.key == pygame.K_5: 
                     player.change_weapon("heavy")
-                if event.key == pygame.K_RETURN and not player.alive:
-                    reset_game()
+                if not player.alive:
+                    if entering_initials:
+                        if event.key == pygame.K_BACKSPACE:
+                            player_initials = player_initials[:-1]
+                        elif event.key == pygame.K_RETURN and len(player_initials) == 3:
+                            leaderboard.add_score(player_initials, score, distance_traveled)
+                            entering_initials = False
+                        elif len(player_initials) < 3 and event.unicode.isalpha():
+                            player_initials += event.unicode.upper()
+                    else:
+                        if event.key == pygame.K_RETURN:
+                            reset_game()
                 if event.key == pygame.K_ESCAPE:
                     game_state = "menu"
                 
