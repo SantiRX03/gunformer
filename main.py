@@ -9,6 +9,7 @@ from MainMenu import MainMenu
 from SettingsMenu import SettingsMenu
 from FloatingText import FloatingText
 from LeaderboardManager import LeaderboardManager
+from PauseMenu import PauseMenu
 
 SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 800
@@ -25,6 +26,8 @@ fase_g = math.asin(max(-1.0, min(1.0, PLAYER_COLOR[1] - 187) / 67))
 fase_b = math.asin(max(-1.0, min(1.0, PLAYER_COLOR[2] - 187) / 67))
 main_menu = MainMenu(SCREEN_WIDTH, SCREEN_HEIGHT, PLAYER_COLOR, ENEMY_COLOR)
 settings_menu = SettingsMenu(SCREEN_WIDTH, SCREEN_HEIGHT, PLAYER_COLOR, ENEMY_COLOR)
+pause_menu = PauseMenu(SCREEN_WIDTH, SCREEN_HEIGHT, PLAYER_COLOR, ENEMY_COLOR)
+previous_state = "menu"
 scroll = 0
 screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED)
 pygame.display.set_caption("Gunformer")
@@ -122,7 +125,34 @@ while running:
                     if event.type == pygame.KEYDOWN:
                         if event.key == pygame.K_ESCAPE:
                             game_state = "menu"
+    elif game_state == "paused":
+        draw_bg()
+        platform_group.draw(screen)
+        crate_group.draw(screen)
+        bullet_group.draw(screen)
+        enemy_bullet_group.draw(screen)
+        enemy_group.draw(screen)
+        particle_group.draw(screen)
+        if player.alive:
+            player.draw(screen)
 
+        pause_menu.draw(screen)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            if event.type == pygame.KEYDOWN:
+                if event.key in [pygame.K_ESCAPE, pygame.K_p]:
+                    game_state = "playing"
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                action = pause_menu.check_click(event.pos)
+                if action == "resume":
+                    game_state = "playing"
+                elif action == "settings":
+                    previous_state = "paused"
+                    game_state = "settings"
+                elif action == "menu":
+                    game_state = "menu"
     elif game_state == "settings":
         settings_menu.draw(screen)
         for event in pygame.event.get():
@@ -132,7 +162,7 @@ while running:
                 if event.button == 1:
                     action = settings_menu.check_click(event.pos, screen)
                     if action == "back":
-                        game_state = "menu"
+                        game_state = previous_state
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     game_state = "menu" 
@@ -447,8 +477,10 @@ while running:
                     else:
                         if event.key == pygame.K_RETURN:
                             reset_game()
-                if event.key == pygame.K_ESCAPE:
-                    game_state = "menu"
+                if event.key in [pygame.K_ESCAPE, pygame.K_p] and player.alive:
+                    moving_left = False
+                    moving_right = False
+                    game_state = "paused"
                 
             if event.type == pygame.KEYUP:
                 if event.key == pygame.K_a:

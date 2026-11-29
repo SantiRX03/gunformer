@@ -96,10 +96,10 @@ class Enemy(pygame.sprite.Sprite):
 class FlyingEnemy(pygame.sprite.Sprite):
     def __init__(self, x, y, color, custom_health = 75):
         super().__init__()
-        raw_img = pygame.image.load("assests/Enemy/enemy_idle.png").convert_alpha()
+        raw_img = pygame.image.load("assests/Enemy/Idle/0.png").convert_alpha()
         self.base_image = pygame.transform.scale(raw_img, (34, 24))
         self.image = self.base_image.copy()
-        self.rect - self.image.get_rect(topleft = (x, y))
+        self.rect = self.image.get_rect(topleft = (x, y))
 
         self.max_health = custom_health
         self.health = custom_health

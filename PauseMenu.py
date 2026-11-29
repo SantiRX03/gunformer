@@ -11,7 +11,7 @@ class PauseMenu:
         self.font_menu = pygame.font.SysFont("Arial", 32, bold = True)
 
         self.btn_resume_rect = pygame.Rect(screen_width // 2 - 120, screen_height // 2 - 60, 240, 45)
-        self.btn_setting_rect = pygame.Rect(screen_width // 2 - 120)
+        self.btn_setting_rect = pygame.Rect(screen_width // 2 - 120, screen_height // 2 + 10, 240, 45)
         self.btn_menu_rect = pygame.Rect(screen_width // 2 - 120, screen_height // 2 + 80, 240, 45)
 
     def draw(self, screen):
