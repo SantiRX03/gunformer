@@ -53,10 +53,20 @@ class Enemy(pygame.sprite.Sprite):
         distance = math.hypot(dist_x, dist_y)
 
         if self.enemy_type == 'melee' and distance < 300:
-            if dist_x > 0:
-                self.rect.x += self.speed
+            if dist_x > 5:
+                sensor_x = self.rect.right + 10
+                sensor_y = self.rect.bottom + 5
+
+                theres_floor = any(plat.rect.collidepoint(sensor_x, sensor_y) for plat in platform_group)
+                if theres_floor:
+                    self.rect.x += self.speed
             elif dist_x < 0:
-                self.rect.x -= self.speed
+                sensor_x = self.rect.left - 10
+                sensor_y = self.rect.bottom + 5
+
+                theres_floor = any(plat.rect.collidepoint(sensor_x, sensor_y) for plat in platform_group)
+                if theres_floor:
+                    self.rect.x -= self.speed
 
         elif self.enemy_type == 'ranged' and distance < 600:
             current_time = pygame.time.get_ticks()
@@ -140,11 +150,41 @@ class FlyingEnemy(pygame.sprite.Sprite):
             current_time = pygame.time.get_ticks()
             if current_time - self.last_shot > self.shoot_cooldown:
                 angle = math.degrees(math.atan2(dist_y, dist_x))
-                proj = EnemyBullet(self.rect.centerx, self.rect.centery, angle, current_color)
+                proj = EnemyBullet(self.rect.centerx, self.rect.centery, angle, (255, 0, 0))
                 proj.speed = 4
                 enemy_bullet_group.add(proj)
                 self.last_shot = current_time
+class ShieldEnemy(pygame.sprite.Sprite):
+    def __init__(self, x, y, color):
+        super().__init__()
+        raw_img = pygame.image.load("assests/Enemy/Idle/0.png").convert_alpha()
+        self.base_image = pygame.transform.scale(raw_img, (44, 44))
+        self.image = self.base_image.copy()
+        self.rect = self.image.get_rect(topleft = (x, y))
 
+        self.max_health = 100
+        self.health = 100
+        self.speed = 1.2
+        self.vel_y = 0
+        self.direction = -1
+        self.is_shielded = True
+
+        self.fuse_duration = random.randint(7000, 15000)
+        self.spawn_time = None
+
+    def draw_health_bar(self, screen):
+        if self.health > 0:
+            pygame.draw.rect(screen, (255, 0, 0), (self.rect.x, self.rect.y - 12, self.rect.width, 4))
+            w = int(self.rect.width * (self.health / self.max_health))
+            pygame.draw.rect(screen, (0, 255, 0), (self.rect.x, self.rect.y - 12, w, 4))
+
+            if self.spawn_time is not None:
+                elapsed = pygame.time.get_ticks() - self.spawn_time
+                ratio = max(0.0, 1.0 - (elapsed / self.fuse_duration))
+                pygame.draw.rect(screen, (255, 200, 0), (self.rect.x, self.rect.y - 6, int(self.rect.width * ratio), 3))
+
+    def detonate(self, player, particle_group):
+        from Particles import Particle
 class EnemyBullet(pygame.sprite.Sprite):
     def __init__(self, x, y, angle, color):
         super().__init__()

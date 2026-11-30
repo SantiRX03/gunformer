@@ -1,7 +1,7 @@
 import pygame
 import random
 import math
-from Platforms import Platform
+from Platforms import Platform, FragilePlatform
 from Enemy import Enemy, FlyingEnemy
 from AmmoCrate import AmmoCrate
 
@@ -52,31 +52,40 @@ class LevelManager:
             enemy_present = plat[4]
 
             new_plat = Platform(x_real, y_real, width, height, "assests/Platforms/mainplatform/0.png", PLATFORM_COLOR)
-            platform_group.add(new_plat)
 
-            if enemy_present or (random.random() < spawn_probability):
-                new_enemy = Enemy(x_real + (width // 2), y_real - 40, self.color_enemy)
-                enemy_group.add(new_enemy)
-                if self.max_map_x > 5000:
-                    new_enemy.shoot_cooldown -= 1
-                    new_enemy.speed += 1
-                    new_enemy.health += 1
-            elif random.random() < 0.25:
-                fly_y = max(120, y_real - 160)
-                fly = FlyingEnemy(x_real + (width // 2), fly_y, self.color_enemy)
-                enemy_group.add(fly)
-            else:
-                if random.random() < 0.35:
-                    in_the_air = random.choice([True, False])
-                    if in_the_air:
-                        box_y = y_real - 110
-                        new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=True)
-                    else:
-                        box_y = y_real - 36
-                        new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=False)
-                    
-                    crate_group.add(new_box)
-        self.max_map_x += 800
+            for x_rel, y_real, width, height, enemy_present in chosen_block:
+                x_real = self.max_map_x + x_rel
+
+                if self.max_map_x > 0 and random.random() < 0.30:
+                    new_plat = FragilePlatform(x_real, y_real, width, height, "assests/Platforms/mainplatform/0.png", PLATFORM_COLOR)
+                else:
+                    new_plat = Platform(x_real, y_real, width, height, "assests/Platforms/mainplatform/0.png", PLATFORM_COLOR)
+
+                platform_group.add(new_plat)
+
+                if enemy_present or (random.random() < spawn_probability):
+                    new_enemy = Enemy(x_real + (width // 2), y_real - 40, self.color_enemy)
+                    enemy_group.add(new_enemy)
+                    if self.max_map_x > 5000:
+                        new_enemy.shoot_cooldown -= 1
+                        new_enemy.speed += 1
+                        new_enemy.health += 1
+                elif random.random() < 0.25:
+                    fly_y = max(120, y_real - 160)
+                    fly = FlyingEnemy(x_real + (width // 2), fly_y, self.color_enemy)
+                    enemy_group.add(fly)
+                else:
+                    if random.random() < 0.35:
+                        in_the_air = random.choice([True, False])
+                        if in_the_air:
+                            box_y = y_real - 110
+                            new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=True)
+                        else:
+                            box_y = y_real - 36
+                            new_box = AmmoCrate(x_real + (width // 2) - 16, y_real - 32, PLATFORM_COLOR, is_floating=False)
+                        
+                        crate_group.add(new_box)
+            self.max_map_x += 800
 
     def clean_old_sprites(self, platform_group, enemy_group, crate_group):
         for plat in platform_group:

@@ -48,9 +48,18 @@ combo_count = 0
 combo_multiplier = 1
 last_combo_time = 0
 COMBO_DURATION = 4000
+KONAMI_CODE = [
+    pygame.K_w, pygame.K_w,
+    pygame.K_s, pygame.K_s,
+    pygame.K_a, pygame.K_d,
+    pygame.K_a, pygame.K_d,
+    pygame.K_1, pygame.K_4
+]
+key_history = []
+cheats_used = False
 
 def reset_game():
-    global player, score, distance_traveled, scroll, moving_left, moving_right, moving_right, rolling, next_boss_distance, boss_active, combo_count, combo_multiplier, last_combo_time, player_initials, entering_initials
+    global player, score, distance_traveled, scroll, moving_left, moving_right, moving_right, rolling, next_boss_distance, boss_active, combo_count, combo_multiplier, last_combo_time, player_initials, entering_initials, cheats_used
     bullet_group.empty()
     enemy_group.empty()
     crate_group.empty()
@@ -71,6 +80,9 @@ def reset_game():
     moving_left = False
     moving_right = False
     rolling = False
+    cheats_used = False
+    player.infinite_ammo = False
+    key_history.clear()
     level_manager.reset()
     player = MC('player', 0, 200, 3, 5, PLAYER_COLOR)
     level_manager.generate_next_block(platform_group, enemy_group, crate_group, fase_r, fase_g, fase_b)
@@ -104,6 +116,116 @@ def register_combo(base_points):
     combo_multiplier = min(8, 1 + (combo_count // 3))
     score += base_points * combo_multiplier
     last_combo_time = pygame.time.get_ticks()
+def draw_hud_panels(screen, player, score, distance_traveled, combo_count, combo_multiplier, player_color):
+    font_label = pygame.font.SysFont("Arial", 13, bold = True)
+    font_value = pygame.font.SysFont("Arial", 22, bold = True)
+
+    left_w, left_h = 210, 68
+    left_surf = pygame.Surface((left_w, left_h), pygame.SRCALPHA)
+    left_surf.fill((15, 15, 25, 185))
+    screen.blit(left_surf, (20, 20))
+    pygame.draw.rect(screen, player_color, (20, 20, left_w, left_h), 2)
+
+    txt_score = font_value.render(f"SCORE: {score}", True, (255, 255, 255))
+    txt_dist = font_label.render(f"DISTANCE: {distance_traveled}m", True, player_color)
+    screen.blit(txt_score, (32, 27))
+    screen.blit(txt_dist, (32, 58))
+
+    if combo_count > 0:
+        combo_w, combo_h = 165, 42
+        combo_surf = pygame.Surface((combo_w, combo_h), pygame.SRCALPHA)
+        screen.blit(combo_surf, (20, 96))
+        pygame.draw.rect(screen, (255, 215, 0), (20, 96, combo_w, combo_h), 2)
+
+        txt_combo = font_value.render(f"x{combo_multiplier} ({combo_count} HITS)", True, (255, 215, 0))
+        screen.blit(txt_combo, (30, 104))
+
+    right_w, right_h = 250, 68
+    right_x = SCREEN_WIDTH - right_w - 20
+    right_surf = pygame.Surface((right_w, right_h), pygame.SRCALPHA)
+    right_surf.fill((15, 15, 25, 185))
+    screen.blit(right_surf, (right_x, 20))
+    pygame.draw.rect(screen, player_color, (right_x, 20, right_w, right_h), 2)
+
+    weapon_title = player.current_weapon.replace("_", " ").upper()
+    txt_weapon = font_label.render(f"EQUIPPED: {weapon_title}", True, player_color)
+
+    if player.is_reloading:
+        ammo_str = "RELOADING. . ."
+        ammo_color = (255, 215, 0)
+    elif player.infinite_ammo or player.current_weapon in ["glock, knife"]:
+        ammo_str = f"AMMO: {player.ammo} / ∞" if player.current_weapon == "glock" else "AMMO: ∞"
+        ammo_color = (255, 255, 255)
+    else:
+        ammo_str = f"AMMO: {player.ammo}    |   RES: {player.reserve_ammo}"
+        ammo_color = (255, 80, 80) if (player.ammo == 0 and player.reserve_ammo == 0) else (255, 255, 255)
+
+    txt_ammo = font_value.render(ammo_str, True, ammo_color)
+    screen.blit(txt_weapon, (right_x + 14, 28))
+    screen.blit(txt_ammo, (right_x + 14, 50))
+
+def draw_inventory_bar(screen, player, player_color):
+    heavy_label = player.heavy_weapon.replace("_", " ").upper()[:7] if player.heavy_weapon else "LOCKED"
+
+    slots = [
+        {"key": "1", "name": "GLOCK", "id": "glock", "unlocked": True},
+        {"key": "2", "name": "SNIPER", "id": "sniper", "unlocked": "sniper" in player.unlocked_weapons},
+        {"key": "3", "name": "SHOTGUN", "id": "shotgun", "unlocked": "shotgun" in player.unlocked_weapons},
+        {"key": "4", "name": "KNIFE", "id": "knife", "unlocked": not player.knife_throw},
+        {"key": "5", "name": heavy_label, "id": player.heavy_weapon, "unlocked": player.heavy_weapon is not None},
+    ]
+
+    slot_w = 95
+    slot_h = 52
+    spacing = 12
+    total_w = (slot_w * 5) + (spacing * 4)
+    start_x = (SCREEN_WIDTH // 2) - (total_w // 2)
+    start_y = SCREEN_HEIGHT - slot_h - 15
+
+    font_key = pygame.font.SysFont("Arial", 14, bold = True)
+    font_name = pygame.font.SysFont("Arial", 15, bold = True)
+
+    for i, slot in enumerate(slots):
+        x = start_x + i * (slot_w + spacing)
+        y = start_y
+
+        is_equipped = (player.current_weapon == slot["id"]) and (slot["id"] is not None)
+
+        box_surf = pygame.Surface((slot_w, slot_h), pygame.SRCALPHA)
+        if is_equipped:
+            box_surf.fill((*player_color, 65))
+        elif slot["unlocked"]:
+            box_surf.fill((20, 20, 30, 180))
+        else:
+            box_surf.fill((10, 10, 15, 130))
+        screen.blit(box_surf, (x, y))
+
+        if is_equipped:
+            border_color = player_color
+            border_thickness = 3
+        elif slot["unlocked"]:
+            border_color = (160, 160, 175)
+            border_thickness = 1
+        else:
+            border_color = (60, 60, 70)
+            border_thickness = 1
+        pygame.draw.rect(screen, border_color, (x, y, slot_w, slot_h), border_thickness)
+
+        key_color = player_color if is_equipped else (180, 180, 180)
+        txt_key = font_key.render(f"[{slot['key']}]", True, key_color)
+        screen.blit(txt_key, (x + 6, y + 4))
+
+        if not slot["unlocked"]:
+            label_text = "WAIT. . ." if slot["key"] == "4" else "LOCKED"
+            text_color = (90, 90, 100)
+        else:
+            label_text = slot["name"]
+            text_color = (255, 255, 255) if is_equipped else (200, 200, 200)
+
+        txt_name = font_name.render(label_text, True, text_color)
+        screen.blit(txt_name, (x + (slot_w // 2) - (txt_name.get_width() // 2), y + 26))
+        
+
 running = True
 while running:
     if game_state == "menu":
@@ -233,7 +355,10 @@ while running:
             bullet_group.update()
             enemy_group.update(player, enemy_bullet_group, platform_group, ENEMY_COLOR)
             enemy_bullet_group.update(player)
+            platform_group.update(particle_group)
             floating_text_group.update()
+            draw_hud_panels(screen, player, score, distance_traveled, combo_count, combo_multiplier, player.color)
+            draw_inventory_bar(screen, player, player.color)
 
             if pygame.sprite.spritecollide(player, enemy_bullet_group, True):
                 player.explode(particle_group)
@@ -377,23 +502,9 @@ while running:
             level_manager.generate_next_block(platform_group, enemy_group, crate_group)
 
         level_manager.clean_old_sprites(platform_group, enemy_group, crate_group) 
-        txt_score = font_hud.render(f"POINTS: {score}", True, (255, 255, 255))
-        txt_dist = font_hud.render(f"DISTANCE: {distance_traveled}m", True, (255, 255, 255))
-        if player.current_weapon == "glock":
-            ammo_text = f"{player.ammo}/∞"
-        elif player.current_weapon == "knife":
-            ammo_text = "∞"
-        else:
-            ammo_text = f"{player.ammo} | RES: {player.reserve_ammo}"
-        txt_ammo = font_hud.render(f"AMMO: {'RELOADING. . .' if player.is_reloading else ammo_text}", True, (255, 255, 255))
-
-        screen.blit(txt_score, (20, 20))
-        screen.blit(txt_dist, (20, 55))
-        screen.blit(txt_ammo, (SCREEN_WIDTH - 250, 20))
-
-
+        
         if not player.alive:
-            if not entering_initials and player_initials == "" and leaderboard.is_high_score(score):
+            if not cheats_used and not entering_initials and player_initials == "" and leaderboard.is_high_score(score):
                 entering_initials = True
                 
             overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
@@ -416,8 +527,11 @@ while running:
                 screen.blit(txt_init, (SCREEN_WIDTH // 2 - txt_init.get_width() // 2, 290))
                 if len(player_initials) == 3:
                     screen.blit(txt_confirm, (SCREEN_WIDTH // 2 - txt_confirm.get_width() // 2, 230))
-
             else:
+                if cheats_used:
+                    txt_cheat = font_sub.render("CHEATS ACTIVATED, Your score would not be register (restart to register your score)", True, (255, 80, 80))
+                    screen.blit(txt_cheat, (SCREEN_WIDTH // 2 - txt_cheat.get_width() // 2, 205))
+
                 txt_lb_title = font_hud.render("--- TOP 5 LEADERBOARD ---", True, PLAYER_COLOR)
                 screen.blit(txt_lb_title, (SCREEN_WIDTH // 2 - txt_lb_title.get_width() // 2, 230))
 
@@ -465,6 +579,27 @@ while running:
                     player.current_weapon = "knife"
                 if event.key == pygame.K_5: 
                     player.change_weapon("heavy")
+
+                key_history.append(event.key)
+                if len(key_history) > len(KONAMI_CODE):
+                    key_history.pop(0)
+
+                if key_history == KONAMI_CODE:
+                    from FloatingText import FloatingText
+
+                    cheats_used = True
+                    player.infinite_ammo = True
+                    player.unlocked_weapons = ["glock", "sniper", "shotgun", "knife"]
+                    player.heavy_weapon = "minigun"
+                    player.knife_throw = False
+                    player.reserve_ammo += 150
+
+                    player.change_weapon("minigun")
+
+                    advice = FloatingText(player.rect.centerx, player.rect.top - 25, "ARSENAL UNLOCKED!", (255, 215, 0))
+                    floating_text_group.add(advice)
+
+                    key_history.clear()
                 if not player.alive:
                     if entering_initials:
                         if event.key == pygame.K_BACKSPACE:

@@ -21,13 +21,16 @@ class MC(pygame.sprite.Sprite):
         self.char_type = char_type
         self.speed = speed
         self.direction = 1
+
         #vertical velocity
         self.vel_y = 0
+
         #jumping
         self.jump = False
         self.max_jump = 2
         self.jump_count = 0
         self.in_air = True
+
         #roll/dash
         self.is_rolling = False
         self.roll_cooldown = 600
@@ -73,6 +76,7 @@ class MC(pygame.sprite.Sprite):
         self.is_reloading = False
         self.reload_time = 0
         self.reload_cooldown = 1500
+        self.infinite_ammo = False
 
 
         #load all images for the players 
@@ -99,7 +103,7 @@ class MC(pygame.sprite.Sprite):
             weapon_name = self.heavy_weapon
         if weapon_name not in self.unlocked_weapons and weapon_name != self.heavy_weapon:
             return
-        if weapon_name in ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"]:
+        if weapon_name in ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"] and not self.infinite_ammo:
             if self.reserve_ammo <= 0 and (self.current_weapon != weapon_name or self.ammo <= 0):
                 return
 
@@ -244,6 +248,14 @@ class MC(pygame.sprite.Sprite):
                     self.vel_y = 0
                     self.in_air = False
                     self.jump_count = 0 
+
+                    if getattr(platform, "is_jumppad"):
+                        self.vel_y = platform.bounce_force
+                        self.in_air = True
+                    else:
+                        self.vel_y = 0
+                        if getattr(platform, "is_fragile", False):
+                            platform.trigger()
                 elif self.vel_y < 0:
                     self.rect.top = platform.rect.bottom
                     self.vel_y = 0
@@ -252,8 +264,8 @@ class MC(pygame.sprite.Sprite):
         self.weapon_x = self.rect.x + 64
         self.weapon_y = self.rect.y + 50
         self.weapon.pos = pygame.math.Vector2(self.rect.centerx, self.rect.centery)
-        self.weapon.hitbox_glock_rect.center = self.weapon.pos
-        self.weapon.glock_rect.center = self.weapon.hitbox_glock_rect.center
+        self.weapon.hitbox_rect.center = self.weapon.pos
+        self.weapon.rect.center = self.weapon.hitbox_rect.center
 
     def trigger_jump(self):
         if not self.in_air:
@@ -298,12 +310,14 @@ class MC(pygame.sprite.Sprite):
             if self.current_weapon == "glock":
                 new_bullet = Bullet(self.weapon_x, self.weapon_y, self.angle)
                 bullet_group.add(new_bullet)
-                self.ammo -= 1
+                if not self.infinite_ammo:
+                    self.ammo -= 1
             elif self.current_weapon == "sniper":
                 new_bullet = Bullet(self.weapon_x, self.weapon_y, self.angle)
                 new_bullet.speed = 35
                 bullet_group.add(new_bullet)
-                self.ammo -= 1
+                if not self.infinite_ammo:
+                    self.ammo -= 1
                 self.sniper_recomposing = True
                 self.sniper_recompose_time = current_time
             elif self.current_weapon == "shotgun":
@@ -311,7 +325,8 @@ class MC(pygame.sprite.Sprite):
                     perdigon = Bullet(self.weapon_x, self.weapon_y, self.angle + dispersion)
                     perdigon.lifetime = 400
                     bullet_group.add(perdigon)
-                self.ammo -= 1
+                if not self.infinite_ammo:
+                    self.ammo -= 1
                 if self.ammo <= 0:
                     self.weapon_uses -= 1
                 if self.weapon_uses <= 0:
@@ -323,15 +338,18 @@ class MC(pygame.sprite.Sprite):
                 new_bullet = Bullet(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle + spread)
                 new_bullet.speed = 18
                 bullet_group.add(new_bullet)
-                self.ammo -= 1
+                if not self.infinite_ammo:
+                    self.ammo -= 1
             elif self.current_weapon == "grenade_launcher":
                 grenade = ExplosiveProjectile(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle, "grenade")
                 bullet_group.add(grenade)
-                self.ammo -= 1
+                if not self.infinite_ammo:
+                    self.ammo -= 1
             elif self.current_weapon == "bazooka":
                 rocket = ExplosiveProjectile(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle, "bazooka")
                 bullet_group.add(rocket)
-                self.ammo -= 1
+                if not self.infinite_ammo:
+                    self.ammo -= 1
             elif self.current_weapon == "knife":
                     slash = Meleeslash(self, self.color)
                     bullet_group.add(slash)

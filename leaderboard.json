@@ -10,18 +10,18 @@
         "distance": 500
     },
     {
+        "initials": "DWD",
+        "score": 700,
+        "distance": 858
+    },
+    {
+        "initials": "DAW",
+        "score": 700,
+        "distance": 838
+    },
+    {
         "initials": "GUN",
         "score": 500,
         "distance": 250
-    },
-    {
-        "initials": "AAA",
-        "score": 300,
-        "distance": 260
-    },
-    {
-        "initials": "WDW",
-        "score": 300,
-        "distance": 496
     }
 ]
