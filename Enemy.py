@@ -2,6 +2,7 @@ import pygame
 import math
 import random
 from Player import GRAVITY
+from Particles import Particle
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(self, x, y, color):
@@ -184,7 +185,42 @@ class ShieldEnemy(pygame.sprite.Sprite):
                 pygame.draw.rect(screen, (255, 200, 0), (self.rect.x, self.rect.y - 6, int(self.rect.width * ratio), 3))
 
     def detonate(self, player, particle_group):
-        from Particles import Particle
+        for _ in range(35):
+            spark = Particle(self.rect.centerx, self.rect.centery)
+            spark.image.fill(random.choice([255, 100, 0, (255, 255, 0), (255, 0, 0)]))
+            spark.velocity_x = random.uniform(-8, 8)
+            spark.velocity_y = random.uniform(-8, 8)
+            particle_group.add(spark)
+
+            dist = math.hypot(player.rect.centerx - self.rect.centerx, player.rect.centery - self.rect.centery)
+            if dist < 140 and player.alive and not player.invulnerable and not player.is_rolling:
+                player.explode(particle_group)
+
+            self.kill()
+
+    def update(self, player, enemy_bullet_group, platform_group, current_color):
+        if self.health <= 0:
+            self.kill()
+            return
+
+        current_time = pygame.time.get_ticks()
+
+        if self.spawn_time is None and 0 < self.rect.x < 1000:
+            self.spawn_time = current_time
+
+        if self.spawn_time is not None:
+            elapsed = current_time - self.spawn_time
+            if elapsed >= self.fuse_duration:
+                self.detonate(player, player.particle_group_ref)
+                return
+
+        tint = pygame.Surface(self.image.get_size(), pygame.SRCALPHA)
+
+        current_time = pygame.time.get_ticks()
+
+        if self.spawn_time is None and 0 < self.rect.x < 1000:
+            self.spawn_time = current_time #Finish
+    
 class EnemyBullet(pygame.sprite.Sprite):
     def __init__(self, x, y, angle, color):
         super().__init__()

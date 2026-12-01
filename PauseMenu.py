@@ -2,7 +2,7 @@ import pygame
 
 class PauseMenu:
     def __init__(self, screen_width, screen_height, player_color, enemy_color):
-        self.screen_wdith = screen_width
+        self.screen_width = screen_width
         self.screen_height = screen_height
         self.player_color = player_color
         self.enemy_color = enemy_color

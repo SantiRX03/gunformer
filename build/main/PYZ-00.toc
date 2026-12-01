@@ -12,6 +12,10 @@
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
    'competition)\\gunformer\\FloatingText.py',
    'PYMODULE'),
+  ('LeaderboardManager',
+   'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
+   'competition)\\gunformer\\LeaderboardManager.py',
+   'PYMODULE'),
   ('LevelManager',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
    'competition)\\gunformer\\LevelManager.py',
@@ -23,6 +27,10 @@
   ('Particles',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
    'competition)\\gunformer\\Particles.py',
+   'PYMODULE'),
+  ('PauseMenu',
+   'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '
+   'competition)\\gunformer\\PauseMenu.py',
    'PYMODULE'),
   ('Platforms',
    'C:\\Users\\santi\\OneDrive\\Documentos\\Terra (12 week '

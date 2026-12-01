@@ -249,12 +249,12 @@ class MC(pygame.sprite.Sprite):
                     self.in_air = False
                     self.jump_count = 0 
 
-                    if getattr(platform, "is_jumppad"):
-                        self.vel_y = platform.bounce_force
-                        self.in_air = True
-                    else:
-                        self.vel_y = 0
-                        if getattr(platform, "is_fragile", False):
+                    #if getattr(platform, "is_jumppad"):
+                        #self.vel_y = platform.bounce_force
+                        #self.in_air = True
+                    #else:
+                    self.vel_y = 0
+                    if getattr(platform, "is_fragile", False):
                             platform.trigger()
                 elif self.vel_y < 0:
                     self.rect.top = platform.rect.bottom
