@@ -33,3 +33,7 @@ If the testers have any recommendations or things you want to add you are welcom
 I make this project for fun, I want coding as my career in the future and I would love to make more projects like this one (as a beginner this experience IS SO FUN! but I would try my best to don't rely on tutorials and/or ai)
 
 Have a nice day <3
+
+
+
+(SECRET CODE???: w w s s a d a d 1 4)
