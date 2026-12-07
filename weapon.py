@@ -81,3 +81,14 @@ class Bazooka:
         self.base_image = self.image
         self.hitbox_rect = self.base_image.get_rect(center = self.pos)
         self.rect = self.hitbox_rect.copy()
+
+class Hammer:
+    def __init__(self, image_path = "assests/Weapon/Hammer/0.png"):
+        self.pos = pygame.math.Vector2(WEAPON_START_X, WEAPON_START_Y)
+
+        raw_img = pygame.image.load(image_path).convert_alpha()
+        self.image = pygame.transform.rotozoom(raw_img, 0, WEAPON_SIZE * 1.3)
+
+        self.base_image = self.image
+        self.hitbox_rect = self.base_image.get_rect(center = self.pos)
+        self.rect = self.hitbox_rect.copy()

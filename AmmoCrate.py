@@ -59,7 +59,7 @@ class AmmoCrate(pygame.sprite.Sprite):
         ammo_gained = random.randint(4, 10)
         player.reserve_ammo += ammo_gained
 
-        if random.random() < 0.10:
+        if random.random() < 0.15:
             possible_weapons = ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"]
             found_weapon = random.choice(possible_weapons)
             clean_name = found_weapon.replace("_", " ").upper()
@@ -86,7 +86,9 @@ class AmmoCrate(pygame.sprite.Sprite):
                 spark.velocity_x = random.uniform(-7, 7)
                 spark.velocity_y = random.uniform(-8, -2)
                 particle_group.add(spark)
-
+        elif not player.has_shield and random.random() < 0.05:
+            player.has_shield = True
+            text_group.add(FloatingText(self.rect.centerx, self.rect.top - 32, "SHIELD ACTIVE!", (0, 220, 255)))
         else:
             advice = FloatingText(self.rect.centerx, self.rect.top - 10, f"+{ammo_gained} AMMO", self.color)
             text_group.add(advice)

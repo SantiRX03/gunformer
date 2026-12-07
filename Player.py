@@ -3,8 +3,8 @@ import os
 import math
 import random
 from Particles import Particle
-from weapon import Glock, Sniper, Shotgun, Knife, Minigun, GrenadeLauncher, Bazooka
-from bullet import Bullet, Meleeslash, ExplosiveProjectile
+from weapon import Glock, Sniper, Shotgun, Knife, Minigun, GrenadeLauncher, Bazooka, Hammer
+from bullet import Bullet, Meleeslash, ExplosiveProjectile, HammerProjectile
 
 GRAVITY = 0.75
 WEAPON_SIZE = 1
@@ -42,7 +42,7 @@ class MC(pygame.sprite.Sprite):
         #perfect dash/parry
         self.time_stopped = False
         self.time_stop_start = 0
-        self.time_stop_duration = 2000
+        self.time_stop_duration = 3500
 
 
         #animation
@@ -78,6 +78,12 @@ class MC(pygame.sprite.Sprite):
         self.reload_cooldown = 1500
         self.infinite_ammo = False
 
+        self.shake_request = None
+
+        self.hammer_unlocked = False
+
+        self.has_shield = False
+
 
         #load all images for the players 
         animation_types = ['Idle', 'Run', 'Jump']
@@ -106,6 +112,9 @@ class MC(pygame.sprite.Sprite):
         if weapon_name in ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"] and not self.infinite_ammo:
             if self.reserve_ammo <= 0 and (self.current_weapon != weapon_name or self.ammo <= 0):
                 return
+
+        if weapon_name == "knife" and self.hammer_unlocked:
+            weapon_name = "hammer"
 
         if self.current_weapon == weapon_name:
             return
@@ -156,12 +165,28 @@ class MC(pygame.sprite.Sprite):
             self.ammo = min(self.max_ammo, self.reserve_ammo)
             self.reserve_ammo -= self.ammo
         elif weapon_name == "knife":
-            self.weapon = Knife()
-            self.shoot_cooldown = 2000
+            if self.hammer_unlocked:
+                self.current_weapon = "hammer"
+                self.weapon = Hammer()
+                self.shoot_cooldown = 350
+            else:
+                if self.knife_throw:
+                    return
+                self.weapon = Knife()
+                self.shoot_cooldown = 2000
 
         if self.current_weapon in ["sniper", "shotgun", "minigun", "grenade_launcher", "bazooka"] and self.ammo > 0:
             self.reserve_ammo += self.ammo
 
+    def player_rotation(self):
+        mouse_pos = pygame.mouse.get_pos()
+        x_dist = mouse_pos[0] - self.weapon.pos[0]
+        y_dist = mouse_pos[1] - self.weapon.pos[1]
+        self.angle = math.degrees(math.atan2(y_dist, x_dist))
+
+        img_to_rotate = pygame.transform.flip(self.weapon.base_image, False, True) if self.flip else self.weapon.base_image
+        self.weapon.image = pygame.transform.rotozoom(img_to_rotate, self.angle, 1)
+        self.weapon.rect = self.weapon.image.get_rect(center = self.weapon.hitbox_rect.center)
 
     def update_animation(self):
         #update anim
@@ -183,8 +208,6 @@ class MC(pygame.sprite.Sprite):
             #update anim settings
             self.frame_index = 0
             self.update_time = pygame.time.get_ticks()
-
-    def player_rotation(self):
         self.mouse_cords = pygame.mouse.get_pos()
         self.x_change_mouse_player = (self.mouse_cords[0] - self.weapon.hitbox_rect.centerx)
         self.y_change_mouse_player = (self.mouse_cords[1] - self.weapon.hitbox_rect.centery)
@@ -248,14 +271,25 @@ class MC(pygame.sprite.Sprite):
                     self.vel_y = 0
                     self.in_air = False
                     self.jump_count = 0 
-
-                    #if getattr(platform, "is_jumppad"):
-                        #self.vel_y = platform.bounce_force
-                        #self.in_air = True
-                    #else:
-                    self.vel_y = 0
-                    if getattr(platform, "is_fragile", False):
-                            platform.trigger()
+                    if getattr(platform, "is_moving", False):
+                        self.rect.x += platform.dx 
+                        self.rect.y += platform.dy
+                    if getattr(platform, "is_jumppad", False):
+                        if platform.broken:
+                            continue
+                        self.rect.bottom = platform.rect.top
+                        self.vel_y = platform.bounce_force
+                        self.in_air = True
+                        self.jump_count = 0
+                        p_group = getattr(self, "particle_group", None)
+                        platform.use_pad(p_group)
+                    else:
+                        self.rect.bottom = platform.rect.top
+                        self.vel_y = 0
+                        self.in_air = False
+                        self.jump_count = 0
+                        if getattr(platform, "is_fragile", False):
+                                platform.trigger()
                 elif self.vel_y < 0:
                     self.rect.top = platform.rect.bottom
                     self.vel_y = 0
@@ -285,6 +319,11 @@ class MC(pygame.sprite.Sprite):
             self.last_roll_time = current_time
 
     def shoot(self, bullet_group):
+        mouse_pos = pygame.mouse.get_pos()
+        dist_x = mouse_pos[0] - self.weapon.rect.centerx
+        dist_y = mouse_pos[1] - self.weapon.rect.centery
+        self.angle = math.degrees(math.atan2(dist_y, dist_x))
+
         current_time = pygame.time.get_ticks()
         if self.is_rolling and not self.time_stopped:
             return
@@ -320,6 +359,7 @@ class MC(pygame.sprite.Sprite):
                     self.ammo -= 1
                 self.sniper_recomposing = True
                 self.sniper_recompose_time = current_time
+                self.shake_request = (6, 5)
             elif self.current_weapon == "shotgun":
                 for dispersion in [-10, -5, 0, 5, 10]:
                     perdigon = Bullet(self.weapon_x, self.weapon_y, self.angle + dispersion)
@@ -333,6 +373,7 @@ class MC(pygame.sprite.Sprite):
                     self.change_weapon("glock")
                 if self.weapon_uses <= 0:
                     self.current_weapon = "glock"
+                self.shake_request = (7, 6)
             elif self.current_weapon == "minigun":
                 spread = random.uniform(-6, 6)
                 new_bullet = Bullet(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle + spread)
@@ -353,7 +394,23 @@ class MC(pygame.sprite.Sprite):
             elif self.current_weapon == "knife":
                     slash = Meleeslash(self, self.color)
                     bullet_group.add(slash)
+            elif self.current_weapon == "hammer":
+                proj = HammerProjectile(self.weapon.rect.centerx, self.weapon.rect.centery, self.angle)
+                bullet_group.add(proj)
 
+    def break_shield(self, particle_group):
+        self.has_shield = False
+        self.invulnerable = True
+        self.invulnerable_timer = pygame.time.get_ticks()
+        self.shake_request = (10, 8)
+
+        for _ in range(25):
+            spark = Particle(self.rect.cetnerx, self.rect.centery)
+            spark.image.fill((0, 220, 255))
+            spark.velocity_x = random.uniform(-6, 6)
+            spark.velocity_y = random.uniform(-6, 6)
+            particle_group.add(spark)
+    
     def check_perfect_dodge(self, incoming_hitbox, particle_group):
         current_time = pygame.time.get_ticks()
         if self.is_rolling and (current_time - self.last_roll_time < 400) and not self.time_stopped:
@@ -423,6 +480,19 @@ class MC(pygame.sprite.Sprite):
         self.player_rotation()
 
     def draw(self, screen):
+        if self.has_shield:
+            pygame.draw.circle(screen, (0, 220, 255), self.rect.center, 34, 2)
+
+        if self.time_stopped:
+            elapsed = pygame.time.get_ticks() - self.time_stop_start
+            ratio = max(0.0, 1.0 - (elapsed / self.time_stop_duration))
+            bar_w = 50
+            bar_x = self.rect.centerx - (bar_w // 2)
+            bar_y = self.rect.bottom + 8
+
+            pygame.draw.rect(screen, (20, 30, 40), (bar_x, bar_y, bar_w, 6))
+            pygame.draw.rect(screen, (0, 255, 255), (bar_x, bar_y, int(bar_w * ratio), 6))
+
         final_image = pygame.transform.flip(self.image, self.flip, False).copy()
         tint_surface = pygame.Surface(final_image.get_size(), pygame.SRCALPHA)
         tint_surface.fill(self.color)
@@ -430,3 +500,5 @@ class MC(pygame.sprite.Sprite):
         screen.blit(final_image, self.rect)
         screen.blit(self.weapon.image, (self.weapon_x, self.weapon_y))
         self.update()
+
+        

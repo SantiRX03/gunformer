@@ -106,7 +106,7 @@ class ExplosiveProjectile(pygame.sprite.Sprite):
             self.rect.x += self.dx
             self.rect.y += self.dy
 
-    def detonate(self, enemy_group, particle_group, score):
+    def detonate(self, enemy_group, particle_group, score, player):
         for _ in range(35):
             spark = Particle(self.rect.centerx, self.rect.centery)
             spark.image.fill(random.choice([(255, 100, 0), (255, 220, 0), (255, 50, 50)]))
@@ -114,6 +114,7 @@ class ExplosiveProjectile(pygame.sprite.Sprite):
             spark.velocity_y = random.uniform(-9, 9)
             spark.lifetime = random.randint(25, 45)
             particle_group.add(spark)
+            player.shake_request = (14, 10)
 
         blast_radius = 100
         damage = 250 if self.proj_type == "bazooka" else 180
@@ -128,4 +129,47 @@ class ExplosiveProjectile(pygame.sprite.Sprite):
         self.kill()
         return score
     
+class HammerProjectile(pygame.sprite.Sprite):
+    def __init__(self, x, y, angle):
+        super().__init__()
+        self.proj_type = random.choice(["mini_hammer", "shell"])
+        self.damage = 30000
+        self.is_hammer_proj = True
 
+        if self.proj_type == "mini_hammer":
+            raw_img = pygame.image.load("assests/Weapon/Hammer/0.png").convert_alpha()
+            self.base_image = pygame.transform.scale(raw_img, (24, 24))
+            self.speed = 10
+
+            rad = math.radians(angle)
+            self.dx = math.cos(rad) * self.speed
+            self.dy = (math.sin(rad) * self.speed) -10.5
+            self.angle = 0
+        else:
+            surf = pygame.Surface((22, 16), pygame.SRCALPHA)
+            pygame.draw.ellipse(surf, (40, 220, 60), (0, 0, 22, 16))
+            pygame.draw.ellipse(surf, (255, 255, 255), (0, 0, 22, 16), 2)
+            self.base_image = surf
+            self.speed = 16
+
+            rad = math.radians(angle)
+            self.dx = math.cos(rad) * self.speed
+            self.dy = math.sin(rad) * self.speed
+
+        self.image = self.base_image.copy()
+        self.rect = self.image.get_rect(center = (x, y))
+        self.spawn_time = pygame.time.get_ticks()
+
+    def update(self):
+        if self.proj_type == "mini_hammer":
+            self.dy += 0.45
+            self.angle = (self.angle + 18) % 360
+            old_center = self.rect.center
+            self.image = pygame.transform.rotate(self.base_image, self.angle)
+            self.rect = self.image.get_rect(center = old_center)
+
+        self.rect.x += self.dx
+        self.rect.y += self.dy
+
+        if pygame.time.get_ticks() - self.spawn_time > 3000:
+            self.kill()

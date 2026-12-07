@@ -5,23 +5,23 @@
         "distance": 800
     },
     {
+        "initials": "WWW",
+        "score": 1100,
+        "distance": 766
+    },
+    {
         "initials": "NEO",
         "score": 1000,
         "distance": 500
     },
     {
-        "initials": "DWD",
-        "score": 700,
-        "distance": 858
+        "initials": "DUH",
+        "score": 900,
+        "distance": 1176
     },
     {
-        "initials": "DAW",
-        "score": 700,
-        "distance": 838
-    },
-    {
-        "initials": "GUN",
-        "score": 500,
-        "distance": 250
+        "initials": "ASD",
+        "score": 800,
+        "distance": 1006
     }
 ]

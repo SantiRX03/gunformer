@@ -1,8 +1,9 @@
 import pygame
 import random
 import math
-from Platforms import Platform, FragilePlatform
-from Enemy import Enemy, FlyingEnemy
+from Platforms import Platform, FragilePlatform, JumpPad
+from Enemy import Enemy, FlyingEnemy, ShieldEnemy, LaserEnemy
+from ExplosiveBarrel import ExplosiveBarrel
 from AmmoCrate import AmmoCrate
 
 
@@ -30,7 +31,7 @@ class LevelManager:
     def reset(self):
         self.max_map_x = 0
 
-    def generate_next_block(self, platform_group, enemy_group, crate_group, fase_r = 0, fase_g = 0, fase_b = 0):
+    def generate_next_block(self, platform_group, enemy_group, crate_group, barrel_group, fase_r = 0, fase_g = 0, fase_b = 0):
         chosen_block = random.choice(self.designs)
         spawn_probability = min(0.20 + (self.max_map_x / 15000), 0.85)
 
@@ -63,6 +64,9 @@ class LevelManager:
 
                 platform_group.add(new_plat)
 
+                if self.max_map_x > 0 and random.random() < 0.20:
+                    jump_pad = JumpPad(x_real + random.randint(20, width - 40), y_real - 20, width, height)
+                    platform_group.add(jump_pad)
                 if enemy_present or (random.random() < spawn_probability):
                     new_enemy = Enemy(x_real + (width // 2), y_real - 40, self.color_enemy)
                     enemy_group.add(new_enemy)
@@ -74,6 +78,18 @@ class LevelManager:
                     fly_y = max(120, y_real - 160)
                     fly = FlyingEnemy(x_real + (width // 2), fly_y, self.color_enemy)
                     enemy_group.add(fly)
+                elif random.random() < 0.20:
+                    shield_y = y_real - 48
+                    shield_x = x_real + (width // 2) - 22
+                    shield = ShieldEnemy(shield_x, shield_y, self.color_enemy)
+                    enemy_group.add(shield)
+                elif random.random() < 0.10:
+                    laser_y = y_real - 40
+                    laser_x = x_real + (width // 2) - 19
+                    laser = LaserEnemy(laser_x, laser_y, self.color_enemy)
+                    enemy_group.add(laser)
+
+
                 else:
                     if random.random() < 0.35:
                         in_the_air = random.choice([True, False])
@@ -87,7 +103,7 @@ class LevelManager:
                         crate_group.add(new_box)
             self.max_map_x += 800
 
-    def clean_old_sprites(self, platform_group, enemy_group, crate_group):
+    def clean_old_sprites(self, platform_group, enemy_group, crate_group, barrel_group):
         for plat in platform_group:
             if plat.rect.right < -100:
                 plat.kill()
@@ -99,6 +115,10 @@ class LevelManager:
         for crate in crate_group:
             if crate.rect.right < -100:
                 crate.kill()
+
+        for barrel in barrel_group:
+            if barrel.rect.right < -200:
+                barrel.kill()
 
 
 

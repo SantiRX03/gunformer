@@ -14,45 +14,59 @@ class SettingsMenu:
         self.fullscreen = False
         self.volume = 0.5
 
+        self.panel_rect = pygame.Rect(screen_width // 2 - 230, screen_height // 2 - 190, 460, 380)
         self.btn_fullscreen_rect = pygame.Rect(screen_width // 2 - 150, screen_height // 2 - 80, 300, 45)
-        self.btn_vol_down_rect = pygame.Rect(screen_width // 2 - 170, screen_height // 2, 50, 45)
-        self.btn_vol_up_rect = pygame.Rect(screen_width // 2 + 100, screen_height // 2, 50, 45)
+        self.btn_vol_down_rect = pygame.Rect(screen_width // 2 - 170, screen_height // 2 + 10, 50, 45)
+        self.btn_vol_up_rect = pygame.Rect(screen_width // 2 + 120, screen_height // 2 + 10, 50, 45)
         self.btn_back_rect = pygame.Rect(screen_width // 2 - 80, screen_height // 2 + 100, 160, 45)
+
+    def draw_button(self, screen, rect, text, is_hovered):
+        box = pygame.Surface((rect.width, rect.height), pygame.SRCALPHA)
+        box.fill((*self.player_color, 55) if is_hovered else (25, 25, 38, 220))
+        screen.blit(box, rect.topleft)
+
+        border_col = self.player_color if is_hovered else (120, 120, 140)
+        pygame.draw.rect(screen, border_col, rect, 3 if is_hovered else 2)
+
+        txt_surf = self.font_menu.render(text, True, (255, 255, 255) if is_hovered else (200, 200, 200))
+        screen.blit(txt_surf, (rect.centerx - txt_surf.get_width() // 2, rect.centery - txt_surf.get_height() // 2))
 
     def draw(self, screen):
         screen.fill((10, 10, 15))
-        mouse_pos = pygame.mouse.get_pos()
 
-        txt_title = self.font_title.render("CONFIGURATION", True, self.enemy_color)
+        panel_surf = pygame.Surface((self.panel_rect.width, self.panel_rect.height), pygame.SRCALPHA)
+        panel_surf.fill((15, 15, 24, 240))
+        screen.blit(panel_surf, self.panel_rect.topleft)
+        pygame.draw.rect(screen, self.enemy_color, self.panel_rect, 2)
+
+        txt_title = self.font_title.render("SETTINGS", True, self.enemy_color)
         screen.blit(txt_title, (self.screen_width // 2 - txt_title.get_width() // 2, self.screen_height // 2 - 180))
 
-        text_fs = f"FULLSCREEN:     {'Yes' if self.fullscreen else 'No'}"
-        color_fs = self.player_color if self.btn_fullscreen_rect.collidepoint(mouse_pos) else (255, 255, 255)
-        txt_fs = self.font_menu.render(text_fs, True, color_fs)
-        screen.blit(txt_fs, (self.screen_width // 2 - txt_fs.get_width() // 2, self.screen_height // 2 - 70))
+        mouse_pos = pygame.mouse.get_pos()
 
-        txt_vol_label = self.font_menu.render(f"VOLUME: {int(self.volume * 100)}%", True,(255, 255, 255))
-        screen.blit(txt_vol_label, (self.screen_width // 2 - txt_vol_label.get_width() // 2, self.screen_height // 2 + 5))
+        text_fs = f"FULLSCREEN:  {'ON' if self.fullscreen else 'OFF'}"
+        self.draw_button(screen, self.btn_fullscreen_rect, text_fs, self.btn_fullscreen_rect.collidepoint(mouse_pos))
 
-        color_down = self.player_color if self.btn_vol_down_rect.collidepoint(mouse_pos) else (255, 255, 255)
-        txt_down = self.font_menu.render("[-]", True, color_down)
-        screen.blit(txt_down, (self.btn_vol_down_rect.x + 10, self.btn_vol_down_rect.y))
+        self.draw_button(screen, self.btn_vol_down_rect, "-", self.btn_vol_down_rect.collidepoint(mouse_pos))
+        self.draw_button(screen, self.btn_vol_up_rect, "+", self.btn_vol_up_rect.collidepoint(mouse_pos))
 
-        color_up = self.player_color if self.btn_vol_up_rect.collidepoint(mouse_pos) else (255, 255, 255)
-        txt_up = self.font_menu.render("[+]", True, color_up)
-        screen.blit(txt_up, (self.btn_vol_up_rect.x + 10, self.btn_vol_up_rect.y))
+        bar_rect = pygame.Rect(self.screen_width // 2 - 110, self.screen_height // 2 + 10, 220, 48)
+        pygame.draw.rect(screen, (20, 20, 30), bar_rect)
+        fill_w = int((bar_rect.width - 4) * self.volume)
+        if fill_w > 0:
+            pygame.draw.rect(screen, (*self.player_color, 120), (bar_rect.x + 2, bar_rect.y + 2, fill_w, bar_rect.height - 4))
+        pygame.draw.rect(screen, (120, 120, 140), bar_rect, 2)
 
-        color_back = self.player_color if self.btn_back_rect.collidepoint(mouse_pos) else (255, 255, 255)
-        txt_back = self.font_menu.render("BACK", True, color_back)
-        screen.blit(txt_back, (self.screen_width // 2 - txt_back.get_width() // 2, self.screen_height // 2 + 110))
+        txt_vol = self.font_menu.render(f"VOL: {int(self.volume * 100)}%", True, (255, 255, 255))
+        screen.blit(txt_vol, (bar_rect.centerx - txt_vol.get_width() // 2, bar_rect.centery - txt_vol.get_height() // 2))
+
+        self.draw_button(screen, self.btn_back_rect, "BACK", self.btn_back_rect.collidepoint(mouse_pos))
 
     def check_click(self, mouse_pos, screen_obj):
         if self.btn_fullscreen_rect.collidepoint(mouse_pos):
             self.fullscreen = not self.fullscreen
-            if self.fullscreen:
-                pygame.display.set_mode((self.screen_width, self.screen_height), pygame.FULLSCREEN | pygame.SCALED)
-            else:
-                pygame.display.set_mode((self.screen_width, self.screen_height), pygame.SCALED)
+            flags = (pygame.FULLSCREEN | pygame.SCALED) if self.fullscreen else pygame.SCALED
+            pygame.display.set_mode((self.screen_width, self.screen_height), flags)
         elif self.btn_vol_down_rect.collidepoint(mouse_pos):
             self.volume = max(0.0, self.volume - 0.1)
             pygame.mixer.music.set_volume(self.volume)

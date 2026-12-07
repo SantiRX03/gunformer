@@ -187,16 +187,22 @@ class ShieldEnemy(pygame.sprite.Sprite):
     def detonate(self, player, particle_group):
         for _ in range(35):
             spark = Particle(self.rect.centerx, self.rect.centery)
+            size = random.randint(6, 12)
+            spark.image = pygame.Surface((size, size))
             spark.image.fill(random.choice([255, 100, 0, (255, 255, 0), (255, 0, 0)]))
             spark.velocity_x = random.uniform(-8, 8)
             spark.velocity_y = random.uniform(-8, 8)
+            spark.lifetime = random.randint(30, 50)
             particle_group.add(spark)
+            player.shake_request = (14, 10)
 
-            dist = math.hypot(player.rect.centerx - self.rect.centerx, player.rect.centery - self.rect.centery)
-            if dist < 140 and player.alive and not player.invulnerable and not player.is_rolling:
-                player.explode(particle_group)
+        dist = math.hypot(player.rect.centerx - self.rect.centerx, player.rect.centery - self.rect.centery)
+        if dist < 140 and player.alive and not player.invulnerable and not player.is_rolling:
+            player.has_shield = False
+            player.invulnerable = False
+            player.explode(particle_group)
 
-            self.kill()
+        self.kill()
 
     def update(self, player, enemy_bullet_group, platform_group, current_color):
         if self.health <= 0:
@@ -215,12 +221,110 @@ class ShieldEnemy(pygame.sprite.Sprite):
                 return
 
         tint = pygame.Surface(self.image.get_size(), pygame.SRCALPHA)
+        tint.fill(current_color)
+        self.image = self.base_image.copy()
+        self.image.blit(tint, (0, 0), special_flags = pygame.BLEND_RGBA_MULT)
+
+        if self.spawn_time is not None and (self.fuse_duration - (current_time - self.spawn_time)) < 2000:
+            if (current_time // 100) % 2 == 0:
+                self.image.fill((255, 255, 255), special_flags=pygame.BLEND_RGBA_ADD)
+
+        self.direction = 1 if player.rect.centerx > self.rect.centerx else -1
+        shield_x = self.rect.width - 6 if self.direction == 1 else 0
+        pygame.draw.rect(self.image, (0, 255, 255), (shield_x, 2, 6, self.rect.height - 4))
+
+        dx = 0
+        dist_x = player.rect.centerx - self.rect.centerx
+        if abs(dist_x) < 15:
+            sensor_x = self.rect.centerx + 10 if self.direction == 1 else self.rect.left - 10
+            sensor_y = self.rect.bottom + 5
+            if any(plat.rect.collidepoint(sensor_x, sensor_y) for plat in platform_group):
+                dx =  self.speed * self.direction
+
+        self.vel_y += GRAVITY
+        if self.vel_y > 10:
+            self.vel_y = 10
+
+        self.rect.x += dx
+        self.rect.y += self.vel_y
+        for plat in platform_group:
+            if self.rect.colliderect(plat.rect) and self.vel_y > 0:
+                self.rect.bottom = plat.rect.top
+                self.vel_y = 0
+
+class LaserEnemy(pygame.sprite.Sprite):
+    def __init__(self, x, y, color, custom_health = 80):
+        super().__init__()
+        raw_img = pygame.image.load("assests/Enemy/Idle/0.png").convert_alpha()
+        self.base_image = pygame.transform.scale(raw_img, (38, 46))
+        self.image = self.base_image.copy()
+        self.rect = self.image.get_rect(topleft = (x, y))
+
+        self.max_health = custom_health
+        self.health = custom_health
+        self.vel_y = 0
+
+        self.state = "cooldown"
+        self.state_timer = pygame.time.get_ticks()
+        self.aim_duration = 1500
+        self.cooldown_duration = 2500
+        self.locked_target = (0, 0)
+
+    def draw_health_bar(self, screen):
+        if self.health > 0:
+            pygame.draw.rect(screen, (255, 0, 0), (self.rect.x, self.rect.y - 10, self.rect.width, 4))
+            w = int(self.rect.width * (self.health / self.max_health))
+            pygame.draw.rect(screen, (0, 255, 0), (self.rect.x, self.rect.y - 10, w, 4))
+
+        if self.state == "aiming":
+            elapsed = pygame.time.get_ticks() - self.state_timer
+            if (self.aim_duration - elapsed) > 400 or (elapsed // 50) % 2 == 0:
+                pygame.draw.line(screen, (255, 30, 30), self.rect.center, self.locked_target, 2)
+
+    def update(self, player, enemy_bullet_group, platform_group, current_color):
+        if self.health <= 0:
+            self.kill()
+            return
+
+        tint = pygame.Surface(self.image.get_size(), pygame.SRCALPHA)
+        tint.fill(current_color)
+        self.image = self.base_image.copy()
+        self.image.blit(tint, (0, 0), special_flags = pygame.BLEND_RGBA_MULT)
 
         current_time = pygame.time.get_ticks()
 
-        if self.spawn_time is None and 0 < self.rect.x < 1000:
-            self.spawn_time = current_time #Finish
-    
+        if 0 < self.rect.x < 1000:
+            if self.state == "cooldown":
+                if current_time - self.state_timer > self.cooldown_duration:
+                    self.state = "aiming"
+                    self.state_timer = current_time
+
+            elif self.state == "aiming":
+                elapsed = current_time - self.state_timer
+                if elapsed < 1000:
+                    self.locked_target = player.rect.center
+
+                if elapsed >= self.aim_duration:
+                    dist_x = self.locked_target[0] - self.rect.centerx
+                    dist_y = self.locked_target[1] - self.rect.centery
+                    angle = math.degrees(math.atan2(dist_y, dist_x))
+
+                    proj = EnemyBullet(self.rect.centerx, self.rect.centery, angle (255, 50, 50))
+                    proj.speed = 18
+                    enemy_bullet_group.add(proj)
+
+                    self.state = "cooldown"
+                    self.state_timer = current_time
+
+        self.vel_y += GRAVITY
+        if self.vel_y > 10:
+            self.vel_y = 10
+        self.rect.y += self.vel_y
+        for plat in platform_group:
+            if self.rect.colliderect(plat.rect) and self.vel_y > 0:
+                self.rect.bottom = plat.rect.top
+                self.vel_y = 0
+
 class EnemyBullet(pygame.sprite.Sprite):
     def __init__(self, x, y, angle, color):
         super().__init__()
