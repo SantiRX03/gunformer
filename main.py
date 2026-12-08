@@ -12,6 +12,7 @@ from FloatingText import FloatingText
 from LeaderboardManager import LeaderboardManager
 from PauseMenu import PauseMenu
 from ExplosiveBarrel import ExplosiveBarrel
+from TheCards import CardDraftMenu
 
 SCREEN_WIDTH = 1000
 SCREEN_HEIGHT = 800
@@ -37,6 +38,7 @@ clock = pygame.time.Clock()
 font_hud = pygame.font.SysFont("Arial", 26, bold = True)
 font_gameover = pygame.font.SysFont("Arial", 50, bold = True)
 font_sub = pygame.font.SysFont("Arial", 20)
+card_menu = CardDraftMenu(SCREEN_WIDTH, SCREEN_HEIGHT)
 score = 0
 distance_traveled = 0
 next_boss_distance = 1500
@@ -124,6 +126,15 @@ barrel_group = pygame.sprite.Group()
 
 for barrel in barrel_group:
     barrel.rect.x -= scroll
+
+#def apply_thecards(card_id):
+ #   if card_id == "piercing":
+  #      player.piercing_bullets = True
+   # elif card_id == "vampirism":
+    #    player.vampirism_active = True
+    #elif card_id == "overclock":
+     #   player.speed += 1.5
+      #  player.fire_rate_multiplier += 0.25 #FINISH
 
 reset_game()
 
@@ -506,9 +517,9 @@ while running:
             if getattr(bullet, "is_explosive", False):
                 bullet.update(platform_group)
                 if pygame.time.get_ticks() - bullet.spawn_time > bullet.fuse_time:
-                    score = bullet.detonate(enemy_group, particle_group, score)
+                    score = bullet.detonate(enemy_group, particle_group, score, player)
                 elif bullet.proj_type == "bazooka" and pygame.sprite.spritecollide(bullet, platform_group, False):
-                    score = bullet.detonate(enemy_group, particle_group, score)
+                    score = bullet.detonate(enemy_group, particle_group, score, player)
             else:
                 bullet.update()
         for bullet in bullet_group:

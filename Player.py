@@ -84,6 +84,15 @@ class MC(pygame.sprite.Sprite):
 
         self.has_shield = False
 
+        self.piercing_bullets = False
+        self.vampirism_active = False
+        self.vampirism_kills = 0
+        self.damage_multiplier = 1.0
+        self.fire_rate_multiplier = 1.0
+        self.blast_multiplier = 1.0
+        self.ammo_drop_multiplier = 1
+        self.max_jumps = 2
+
 
         #load all images for the players 
         animation_types = ['Idle', 'Run', 'Jump']

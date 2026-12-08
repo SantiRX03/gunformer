@@ -88,7 +88,7 @@ class AmmoCrate(pygame.sprite.Sprite):
                 particle_group.add(spark)
         elif not player.has_shield and random.random() < 0.05:
             player.has_shield = True
-            text_group.add(FloatingText(self.rect.centerx, self.rect.top - 32, "SHIELD ACTIVE!", (0, 220, 255)))
+            text_group.add(FloatingText(self.rect.centerx, self.rect.top - 35, "SHIELD ACTIVE!", (0, 220, 255)))
         else:
             advice = FloatingText(self.rect.centerx, self.rect.top - 10, f"+{ammo_gained} AMMO", self.color)
             text_group.add(advice)

@@ -309,7 +309,7 @@ class LaserEnemy(pygame.sprite.Sprite):
                     dist_y = self.locked_target[1] - self.rect.centery
                     angle = math.degrees(math.atan2(dist_y, dist_x))
 
-                    proj = EnemyBullet(self.rect.centerx, self.rect.centery, angle (255, 50, 50))
+                    proj = EnemyBullet(self.rect.centerx, self.rect.centery, angle, (255, 50, 50))
                     proj.speed = 18
                     enemy_bullet_group.add(proj)
 

@@ -1,5 +1,10 @@
 [
     {
+        "initials": "WDA",
+        "score": 1600,
+        "distance": 1250
+    },
+    {
         "initials": "CUB",
         "score": 1500,
         "distance": 800
@@ -18,10 +23,5 @@
         "initials": "DUH",
         "score": 900,
         "distance": 1176
-    },
-    {
-        "initials": "ASD",
-        "score": 800,
-        "distance": 1006
     }
 ]
